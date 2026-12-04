@@ -1,0 +1,47 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Analyze and mark a list"
+description = "From the toolbar, with a saved PAT, the user sees live progress and health and popularity markers on any page, with failures shown as \"unknown\", in Firefox and Chrome. A person creates a GitHub PAT and tests in both browsers."
+verify = "On github.com/ottosulin/awesome-ai-security in Firefox and Chrome, a toolbar click with a saved PAT marks every repo entry within 60 seconds."
+covers = ["REQ-02", "REQ-03", "REQ-04", "REQ-05", "REQ-06", "REQ-07", "REQ-08", "REQ-09", "REQ-10", "REQ-11", "REQ-12", "REQ-13", "REQ-14", "REQ-15", "REQ-16", "REQ-17", "REQ-21", "REQ-22", "REQ-23", "REQ-24", "REQ-25", "REQ-26", "REQ-27", "REQ-29", "REQ-30"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md", "_bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md"]
+references = ["architecture — _bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md (AD-1 to AD-8)"]
+after = []
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Triage the results"
+description = "The user starts a run from an Analyze button beside the README, reads a summary bar with run duration, sees all signals on hover, and dims or hides dead entries."
+verify = "On a github.com awesome-list, the injected button runs analysis, the summary bar shows counts and duration, hover shows contributors, and hidden mode hides dead entries."
+covers = ["REQ-01", "REQ-18", "REQ-19", "REQ-20", "REQ-31"]
+okrs = ["OKR-1"]
+invariants = ["INV-3"]
+context = ["_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md", "_bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md"]
+references = ["architecture — _bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md (AD-4, AD-6)"]
+after = [1]
+hitl = false
+risk = "medium"
+unknown = "Marker, summary bar, and dimming visuals (OQ-5): run Sally's ux-epic first, then add the DESIGN.md and EXPERIENCE.md paths to this story."
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Tune the verdict"
+description = "The user edits health thresholds, popularity bands, and dead-entry display in Settings, and colleagues install a signed Firefox build. A person signs the build with their AMO account."
+verify = "Changing the healthy threshold in Settings changes the classes on the next run, and a colleague installs the signed .xpi permanently."
+covers = ["REQ-27", "REQ-28"]
+invariants = ["INV-2"]
+context = ["_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md", "_bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md"]
+references = ["architecture — _bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md (AD-2, AD-8, AD-9)"]
+after = [1]
+hitl = true
+risk = "low"
+refine = true
