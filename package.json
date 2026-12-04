@@ -1,0 +1,19 @@
+{
+  "name": "awesome-list-analyzer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build -b firefox --mv3 && wxt build -b chrome",
+    "test": "vitest run",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "happy-dom": "21.0.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "web-ext": "10.9.0",
+    "wxt": "0.21.5"
+  }
+}
