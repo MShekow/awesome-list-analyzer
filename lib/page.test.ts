@@ -182,12 +182,20 @@ describe('triage', () => {
     expect(document.querySelectorAll('[class*="ala-dead"]')).toHaveLength(0);
   });
 
+  it('REQ-01: button goes into the current GitHub readme header slot', () => {
+    document.documentElement.innerHTML =
+      '<body><div class="readmeHeaderSlot__ABC123"></div><article class="markdown-body"><ul><li><a href="https://github.com/foo/bar">bar</a></li></ul></article></body>';
+    const b = injectButton(document)!;
+    expect(b.closest('[class*="readmeHeaderSlot"]')).not.toBeNull();
+  });
+
   it('REQ-01: button injected once, starts a run, disabled while running', () => {
     document.documentElement.innerHTML = readFileSync(resolve(process.cwd(), 'tests/fixtures/readme-header.html'), 'utf8');
     const b = injectButton(document)!;
     expect(injectButton(document)).toBe(b);
     expect(document.querySelectorAll('button[data-ala="button"]')).toHaveLength(1);
-    expect(b.title).toBe('Analyze repo health');
+    expect(b.title).toBe('');
+    expect(document.getElementById('ala-button-tip')?.textContent).toContain('Analyze repo health');
     b.click();
     expect(b.disabled).toBe(true);
     expect(b.textContent).toBe('Analyzing…');

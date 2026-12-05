@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wxt",
+    "dev:firefox": "wxt -b firefox --mv3",
     "build": "wxt build -b firefox --mv3 && wxt build -b chrome",
     "test": "vitest run",
     "postinstall": "wxt prepare"

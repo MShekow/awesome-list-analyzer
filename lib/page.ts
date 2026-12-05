@@ -26,11 +26,11 @@ function setRunning(v: boolean) {
 }
 
 const CSS = `
-html{--ala-accent:#5b3df5;--ala-healthy-fg:#116329;--ala-healthy-bg:#dafbe1;--ala-aging-fg:#7d4e00;--ala-aging-bg:#fff1c2;--ala-dead-fg:#a0111f;--ala-dead-bg:#ffe1e0;--ala-unknown-fg:#4b5563;--ala-unknown-bg:#eceff3;--ala-pop-fg:#4a2fc4;--ala-pop-bg:#efeaff;--ala-surface:#f6f8fa;--ala-border:#d1d9e0;--ala-muted:#59636e}
-html[data-color-mode="dark"]{--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;--ala-aging-fg:#f2cc60;--ala-aging-bg:#3a2d0a;--ala-dead-fg:#ff9492;--ala-dead-bg:#4a1519;--ala-unknown-fg:#b6bec8;--ala-unknown-bg:#262d36;--ala-pop-fg:#b9a8ff;--ala-pop-bg:#2a2352;--ala-surface:#151b23;--ala-border:#3d444d;--ala-muted:#9198a1}
-@media (prefers-color-scheme:dark){html:not([data-color-mode]){--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;--ala-aging-fg:#f2cc60;--ala-aging-bg:#3a2d0a;--ala-dead-fg:#ff9492;--ala-dead-bg:#4a1519;--ala-unknown-fg:#b6bec8;--ala-unknown-bg:#262d36;--ala-pop-fg:#b9a8ff;--ala-pop-bg:#2a2352;--ala-surface:#151b23;--ala-border:#3d444d;--ala-muted:#9198a1}}
+html{--ala-accent:#5b3df5;--ala-fg:#1f2328;--ala-bg:#fff;--ala-healthy-fg:#116329;--ala-healthy-bg:#dafbe1;--ala-aging-fg:#7d4e00;--ala-aging-bg:#fff1c2;--ala-dead-fg:#a0111f;--ala-dead-bg:#ffe1e0;--ala-unknown-fg:#4b5563;--ala-unknown-bg:#eceff3;--ala-pop-fg:#4a2fc4;--ala-pop-bg:#efeaff;--ala-surface:#f6f8fa;--ala-border:#d1d9e0;--ala-muted:#59636e}
+html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;--ala-aging-fg:#f2cc60;--ala-aging-bg:#3a2d0a;--ala-dead-fg:#ff9492;--ala-dead-bg:#4a1519;--ala-unknown-fg:#b6bec8;--ala-unknown-bg:#262d36;--ala-pop-fg:#b9a8ff;--ala-pop-bg:#2a2352;--ala-surface:#151b23;--ala-border:#3d444d;--ala-muted:#9198a1}
+@media (prefers-color-scheme:dark){html:not([data-color-mode]){--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;--ala-aging-fg:#f2cc60;--ala-aging-bg:#3a2d0a;--ala-dead-fg:#ff9492;--ala-dead-bg:#4a1519;--ala-unknown-fg:#b6bec8;--ala-unknown-bg:#262d36;--ala-pop-fg:#b9a8ff;--ala-pop-bg:#2a2352;--ala-surface:#151b23;--ala-border:#3d444d;--ala-muted:#9198a1}}
 .ala-marker{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}
-.ala-pill{position:relative;display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:999px;font:600 11px/18px inherit;font-family:inherit;white-space:nowrap;cursor:default}
+.ala-pill{position:relative;display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:999px;font-family:inherit;font-size:11px;font-weight:600;line-height:18px;white-space:nowrap;cursor:default}
 .ala-pill:focus-visible{outline:2px solid var(--ala-accent);outline-offset:2px}
 .ala-healthy{color:var(--ala-healthy-fg);background:var(--ala-healthy-bg)}
 .ala-aging{color:var(--ala-aging-fg);background:var(--ala-aging-bg)}
@@ -38,19 +38,34 @@ html[data-color-mode="dark"]{--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;-
 .ala-unknown{color:var(--ala-unknown-fg);background:var(--ala-unknown-bg)}
 .ala-popularity{color:var(--ala-pop-fg);background:var(--ala-pop-bg)}
 .ala-not-analyzed{color:var(--ala-muted);background:none;border:1px dashed var(--ala-border)}
-.ala-card{display:none;position:absolute;left:0;top:100%;z-index:2147483647;min-width:220px;max-width:320px;margin-top:4px;padding:8px 10px;white-space:normal;text-align:left;font:400 12px/1.5 inherit;font-family:inherit;color:inherit;background:var(--ala-surface);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.ala-card{display:none;position:absolute;left:0;top:100%;z-index:2147483647;min-width:220px;max-width:320px;margin-top:4px;padding:8px 10px;white-space:normal;text-align:left;font-family:inherit;font-size:12px;font-weight:400;line-height:1.5;font-style:normal;color:var(--ala-fg);background:var(--ala-bg);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .ala-pill:hover>.ala-card,.ala-pill:focus>.ala-card,.ala-pill:focus-within>.ala-card{display:block}
 .ala-pill.ala-closed>.ala-card{display:none}
 .ala-card-meaning{display:block;font-weight:600;margin-bottom:4px}
 .ala-card-row{display:block}
-.ala-bar{margin:8px 0;padding:8px 12px;border-left:4px solid var(--ala-accent);border-radius:6px;background:var(--ala-surface);font-size:13px}
+.ala-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 16px;padding:8px 12px;border:1px solid var(--ala-border);border-left:4px solid var(--ala-accent);border-radius:6px;background:var(--ala-surface);font-size:14px;line-height:1.5}
+.ala-bar-title{font-weight:600;margin-right:4px}
+.ala-bar-duration{margin-left:auto;color:var(--ala-muted)}
+.ala-bar .ala-pill{margin:0}
 .ala-bar a{color:var(--ala-accent)}
-.ala-warning{display:block;margin-top:4px;color:var(--ala-aging-fg);background:var(--ala-aging-bg);padding:2px 6px;border-radius:4px}
+.ala-warning{display:block;width:100%;color:var(--ala-aging-fg);background:var(--ala-aging-bg);padding:2px 6px;border-radius:4px}
 .ala-error{border-left-color:var(--ala-dead-fg)}
-.ala-button{padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
+.ala-tip{position:relative;display:inline-block}
+.ala-tip .ala-card{left:auto;right:0;width:260px}
+.ala-tip:hover>.ala-card,.ala-tip:focus-within>.ala-card{display:block}
+.ala-card-title{display:block;font-weight:600}
+.ala-button{font-family:inherit;font-size:14px;line-height:20px;padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
 .ala-button:disabled{opacity:.7;cursor:default}
 .ala-button:focus-visible{outline:2px solid var(--ala-accent,#5b3df5);outline-offset:2px}
-.ala-dead-dimmed{opacity:.45}
+.ala-dead-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
+.ala-dead-dimmed a:not(.ala-pill){opacity:.45}
+.ala-dead-dimmed .ala-pill-label{opacity:.45}
+.ala-dead-dimmed .ala-healthy{background:color-mix(in srgb,var(--ala-healthy-bg) 45%,transparent)}
+.ala-dead-dimmed .ala-aging{background:color-mix(in srgb,var(--ala-aging-bg) 45%,transparent)}
+.ala-dead-dimmed .ala-dead{background:color-mix(in srgb,var(--ala-dead-bg) 45%,transparent)}
+.ala-dead-dimmed .ala-unknown{background:color-mix(in srgb,var(--ala-unknown-bg) 45%,transparent)}
+.ala-dead-dimmed .ala-popularity{background:color-mix(in srgb,var(--ala-pop-bg) 45%,transparent)}
+.ala-dead-dimmed .ala-not-analyzed{border-color:color-mix(in srgb,var(--ala-border) 45%,transparent)}
 .ala-dead-hidden{display:none!important}
 `;
 
@@ -63,6 +78,11 @@ function clearMarks(doc: Document) {
     [...n.classList].forEach((c) => c.startsWith('ala-') && n.classList.remove(c));
   });
   deadEntries = [];
+}
+
+export function ensureStyle(doc: Document) {
+  if (doc.querySelector('style[data-ala="style"]')) return;
+  (doc.head ?? doc.documentElement).append(el(doc, 'style', 'style', 'ala-style', CSS));
 }
 
 function el(doc: Document, tag: string, kind: string | null, cls: string, text?: string): HTMLElement {
@@ -185,8 +205,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   if (running) return;
   clearMarks(doc);
   watchSettings();
-  const style = el(doc, 'style', 'style', 'ala-style', CSS);
-  (doc.head ?? doc.documentElement).append(style);
+  ensureStyle(doc);
   const scope = findScope(doc, loc);
   const bar = showBar(scope, doc);
   const links = extractLinks(doc, loc);
@@ -266,12 +285,16 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   const showDone = (m: Extract<ServerMessage, { type: 'end' }>) => {
     const secs = `${(m.durationMs / 1000).toFixed(1)} s`;
     const analyzed = counts.healthy + counts.aging + counts.dead + counts.unknown;
-    const parts = [
-      `${analyzed} analyzed`, `${counts.healthy} healthy`, `${counts.aging} aging`,
-      `${counts.dead} dead`, `${counts.unknown} unknown`, `${counts.notAnalyzed} not analyzed`,
-      m.rateLimited ? `Stopped after ${secs}` : `Done in ${secs}`,
-    ];
-    bar.textContent = parts.join(' · ');
+    bar.textContent = '';
+    bar.append(el(doc, 'span', null, 'ala-bar-title', `${analyzed} analyzed`));
+    const count = (cls: string, icon: string, n: number, word: string) =>
+      bar.append(el(doc, 'span', 'count', `ala-pill ${cls}`, `${icon} ${n} ${word}`));
+    count('ala-healthy', '✓', counts.healthy, 'healthy');
+    count('ala-aging', '◐', counts.aging, 'aging');
+    count('ala-dead', '✕', counts.dead, 'dead');
+    count('ala-unknown', '?', counts.unknown, 'unknown');
+    count('ala-not-analyzed', '⊘', counts.notAnalyzed, 'not analyzed');
+    bar.append(el(doc, 'span', null, 'ala-bar-duration', m.rateLimited ? `Stopped after ${secs}` : `Done in ${secs}`));
     if (m.rateLimited) {
       bar.append(el(doc, 'span', 'warning', 'ala-warning',
         'GitHub rate limit reached. Repos not fetched yet are marked Unknown. Run again later.'));

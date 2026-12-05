@@ -4,7 +4,8 @@ import { PORT_NAME, type ClientMessage, type ContributorsResponse, type RuntimeM
 import { readSettings } from '../lib/settings';
 
 export default defineBackground(() => {
-  browser.action.onClicked.addListener(async (tab) => {
+  const action = (browser as any).action ?? (browser as any).browserAction;
+  action?.onClicked.addListener(async (tab: { id?: number; url?: string }) => {
     if (tab.id == null) return;
     let host = '';
     try { host = new URL(tab.url ?? '').hostname; } catch { /* no usable url */ }

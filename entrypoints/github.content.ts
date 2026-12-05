@@ -12,5 +12,6 @@ export default defineContentScript({
     injectButton();
     document.addEventListener('turbo:render', () => injectButton());
     document.addEventListener('turbo:load', () => injectButton());
+    new MutationObserver(() => injectButton()).observe(document.documentElement, { childList: true, subtree: true });
   },
 });
