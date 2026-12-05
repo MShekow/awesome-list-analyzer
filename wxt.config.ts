@@ -4,6 +4,7 @@ export default defineConfig({
   manifest: {
     name: 'Awesome-List Analyzer',
     description: 'Mark stale and popular repos on awesome-list pages.',
+    action: { default_title: 'Analyze this awesome list' },
     permissions: ['storage', 'activeTab', 'scripting'],
     browser_specific_settings: {
       gecko: { id: 'ala@awesome-list-analyzer.local', data_collection_permissions: { required: ['none'] } },
