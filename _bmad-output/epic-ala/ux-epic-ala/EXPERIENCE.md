@@ -18,7 +18,7 @@ Mockup: [triage.html](mockups/triage.html). If this file and the mockup differ, 
 | Summary bar | Inline above the README list | Show counts and run time | REQ-19, REQ-31 |
 | Dead-entry display | Whole entry line | Normal, dimmed or hidden | REQ-20 |
 
-The options-page control for dead-entry display is designed in story 3 (REQ-20 setting, REQ-27). It changes the current page without a new run.
+The options-page control for dead-entry display is a single select in story 2 (REQ-20 setting); story 3 builds the rest of the settings page (REQ-27). It changes the current page without a new run.
 
 Non-UI: REQ-18 contributor request caching is covered by architecture AD-6.
 
