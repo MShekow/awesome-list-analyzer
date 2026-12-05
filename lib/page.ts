@@ -1,102 +1,298 @@
 import { browser } from 'wxt/browser';
 import { classify } from './classify';
-import { extractLinks, repoKey } from './extract';
+import { extractLinks, findScope, repoKey } from './extract';
 import {
-  DEFAULT_SETTINGS, PORT_NAME,
-  type ClientMessage, type RepoResult, type ServerMessage, type Settings, type Verdict,
+  DEFAULT_SETTINGS, PORT_NAME, SETTINGS_KEY,
+  type ClientMessage, type ContributorsResponse, type HealthSignals, type RepoResult,
+  type ServerMessage, type Settings, type Verdict,
 } from './messages';
 
 const MARK = 'data-ala';
 let running = false;
+const runListeners = new Set<(running: boolean) => void>();
+let deadDisplay: Settings['deadDisplay'] = 'normal';
+let deadEntries: HTMLElement[] = [];
+let watching = false;
+
+export const isRunning = () => running;
+export function onRunState(cb: (running: boolean) => void): () => void {
+  runListeners.add(cb);
+  return () => runListeners.delete(cb);
+}
+function setRunning(v: boolean) {
+  if (running === v) return;
+  running = v;
+  runListeners.forEach((cb) => cb(v));
+}
+
+const CSS = `
+html{--ala-accent:#5b3df5;--ala-healthy-fg:#116329;--ala-healthy-bg:#dafbe1;--ala-aging-fg:#7d4e00;--ala-aging-bg:#fff1c2;--ala-dead-fg:#a0111f;--ala-dead-bg:#ffe1e0;--ala-unknown-fg:#4b5563;--ala-unknown-bg:#eceff3;--ala-pop-fg:#4a2fc4;--ala-pop-bg:#efeaff;--ala-surface:#f6f8fa;--ala-border:#d1d9e0;--ala-muted:#59636e}
+html[data-color-mode="dark"]{--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;--ala-aging-fg:#f2cc60;--ala-aging-bg:#3a2d0a;--ala-dead-fg:#ff9492;--ala-dead-bg:#4a1519;--ala-unknown-fg:#b6bec8;--ala-unknown-bg:#262d36;--ala-pop-fg:#b9a8ff;--ala-pop-bg:#2a2352;--ala-surface:#151b23;--ala-border:#3d444d;--ala-muted:#9198a1}
+@media (prefers-color-scheme:dark){html:not([data-color-mode]){--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;--ala-aging-fg:#f2cc60;--ala-aging-bg:#3a2d0a;--ala-dead-fg:#ff9492;--ala-dead-bg:#4a1519;--ala-unknown-fg:#b6bec8;--ala-unknown-bg:#262d36;--ala-pop-fg:#b9a8ff;--ala-pop-bg:#2a2352;--ala-surface:#151b23;--ala-border:#3d444d;--ala-muted:#9198a1}}
+.ala-marker{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}
+.ala-pill{position:relative;display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:999px;font:600 11px/18px inherit;font-family:inherit;white-space:nowrap;cursor:default}
+.ala-pill:focus-visible{outline:2px solid var(--ala-accent);outline-offset:2px}
+.ala-healthy{color:var(--ala-healthy-fg);background:var(--ala-healthy-bg)}
+.ala-aging{color:var(--ala-aging-fg);background:var(--ala-aging-bg)}
+.ala-dead{color:var(--ala-dead-fg);background:var(--ala-dead-bg)}
+.ala-unknown{color:var(--ala-unknown-fg);background:var(--ala-unknown-bg)}
+.ala-popularity{color:var(--ala-pop-fg);background:var(--ala-pop-bg)}
+.ala-not-analyzed{color:var(--ala-muted);background:none;border:1px dashed var(--ala-border)}
+.ala-card{display:none;position:absolute;left:0;top:100%;z-index:2147483647;min-width:220px;max-width:320px;margin-top:4px;padding:8px 10px;white-space:normal;text-align:left;font:400 12px/1.5 inherit;font-family:inherit;color:inherit;background:var(--ala-surface);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.ala-pill:hover>.ala-card,.ala-pill:focus>.ala-card,.ala-pill:focus-within>.ala-card{display:block}
+.ala-pill.ala-closed>.ala-card{display:none}
+.ala-card-meaning{display:block;font-weight:600;margin-bottom:4px}
+.ala-card-row{display:block}
+.ala-bar{margin:8px 0;padding:8px 12px;border-left:4px solid var(--ala-accent);border-radius:6px;background:var(--ala-surface);font-size:13px}
+.ala-bar a{color:var(--ala-accent)}
+.ala-warning{display:block;margin-top:4px;color:var(--ala-aging-fg);background:var(--ala-aging-bg);padding:2px 6px;border-radius:4px}
+.ala-error{border-left-color:var(--ala-dead-fg)}
+.ala-button{padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
+.ala-button:disabled{opacity:.7;cursor:default}
+.ala-button:focus-visible{outline:2px solid var(--ala-accent,#5b3df5);outline-offset:2px}
+.ala-dead-dimmed{opacity:.45}
+.ala-dead-hidden{display:none!important}
+`;
+
+const cache = new Map<string, Promise<number | null>>();
 
 function clearMarks(doc: Document) {
-  doc.querySelectorAll(`[${MARK}]`).forEach((n) => n.remove());
+  doc.querySelectorAll(`[${MARK}]:not([${MARK}="button"]):not([${MARK}="tip"])`).forEach((n) => n.remove());
   doc.querySelectorAll('[class*="ala-"]').forEach((n) => {
+    if (n.getAttribute(MARK) === 'button' || n.getAttribute(MARK) === 'tip') return;
     [...n.classList].forEach((c) => c.startsWith('ala-') && n.classList.remove(c));
   });
+  deadEntries = [];
 }
 
-function mark(link: HTMLElement, text: string, kind: string): HTMLElement {
-  const span = link.ownerDocument.createElement('span');
-  span.setAttribute(MARK, kind);
-  span.className = 'ala-marker';
-  span.textContent = ` ${text}`;
-  link.after(span);
-  return span;
+function el(doc: Document, tag: string, kind: string | null, cls: string, text?: string): HTMLElement {
+  const e = doc.createElement(tag);
+  if (kind) e.setAttribute(MARK, kind);
+  e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
 }
 
-function banner(doc: Document): HTMLElement {
-  const el = doc.createElement('div');
-  el.setAttribute(MARK, 'status');
-  el.className = 'ala-status';
-  el.style.cssText =
-    'position:fixed;top:8px;right:8px;z-index:2147483647;background:#fff;color:#000;border:1px solid #888;padding:6px 10px;font:13px sans-serif';
-  doc.body.append(el);
-  return el;
+const fmt = (n: number) => n.toLocaleString('en-US');
+const date = (iso: string | null) => (iso ? iso.slice(0, 10) : 'none');
+
+function healthMeaning(h: Verdict['health'], s: Settings): string {
+  const { healthyMaxMonths: a, agingMaxMonths: b } = s.health;
+  if (h === 'healthy') return `Last commit within ${a} months.`;
+  if (h === 'aging') return `Last commit ${a}–${b} months ago.`;
+  if (h === 'dead') return `Archived, or last commit over ${b} months ago.`;
+  return 'No commits found on the default branch.';
 }
 
-function showError(el: HTMLElement, text: string, withSettings: boolean) {
-  el.textContent = text;
-  if (!withSettings) return;
-  el.append(' ');
-  const a = el.ownerDocument.createElement('a');
+function popMeaning(p: NonNullable<Verdict['popularity']>, s: Settings): string {
+  const { knownMinStars: k, popularMinStars: pop } = s.popularity;
+  if (p === 'niche') return `Fewer than ${fmt(k)} stars.`;
+  if (p === 'known') return `${fmt(k)} to ${fmt(pop - 1)} stars.`;
+  return `More than ${fmt(pop - 1)} stars.`;
+}
+
+const REASONS: Record<string, string> = {
+  'rate-limit': 'GitHub rate limit was reached before this repo was fetched. Run again later.',
+  'not-found': 'Repo is private, deleted, or not visible to your token.',
+  network: 'GitHub could not be reached for this repo. Run again later.',
+};
+
+function pill(doc: Document, cls: string, icon: string, word: string, meaning: string): HTMLElement {
+  const p = el(doc, 'span', 'pill', `ala-pill ${cls}`);
+  p.tabIndex = 0;
+  p.setAttribute('aria-label', `${word}. ${meaning}`);
+  p.append(el(doc, 'span', 'pill-label', 'ala-pill-label', `${icon} ${word}`));
+  const card = el(doc, 'span', 'card', 'ala-card');
+  card.setAttribute('role', 'tooltip');
+  card.append(el(doc, 'span', null, 'ala-card-meaning', meaning));
+  p.append(card);
+  p.addEventListener('keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Escape') p.classList.add('ala-closed');
+  });
+  const reopen = () => p.classList.remove('ala-closed');
+  p.addEventListener('mouseenter', reopen);
+  p.addEventListener('focus', reopen);
+  return p;
+}
+
+function addSignals(
+  doc: Document, p: HTMLElement, signals: HealthSignals, contributors: () => Promise<number | null>,
+) {
+  const card = p.querySelector('.ala-card')!;
+  const row = (t: string) => {
+    const r = el(doc, 'span', null, 'ala-card-row', t);
+    card.append(r);
+    return r;
+  };
+  row(`Last commit: ${date(signals.lastCommit)}`);
+  row(`Stars: ${fmt(signals.stars)}`);
+  row(`Open issues / PRs: ${fmt(signals.openIssues)} / ${fmt(signals.openPRs)}`);
+  row(`Latest release: ${signals.latestRelease ? `${signals.latestRelease.tag} (${date(signals.latestRelease.publishedAt)})` : 'none'}`);
+  const c = row('Contributors: …');
+  let asked = false;
+  const load = () => {
+    if (asked) return;
+    asked = true;
+    contributors().then((n) => { c.textContent = `Contributors: ${n == null ? 'unavailable' : fmt(n)}`; });
+  };
+  p.addEventListener('mouseenter', load);
+  p.addEventListener('focus', load);
+}
+
+function applyDead() {
+  for (const e of deadEntries) {
+    e.classList.remove('ala-dead-dimmed', 'ala-dead-hidden');
+    if (deadDisplay === 'dimmed') e.classList.add('ala-dead-dimmed');
+    else if (deadDisplay === 'hidden') e.classList.add('ala-dead-hidden');
+  }
+}
+
+function showBar(scope: ParentNode, doc: Document): HTMLElement {
+  const bar = el(doc, 'div', 'status', 'ala-bar');
+  bar.setAttribute('role', 'status');
+  if (scope === doc) doc.body.prepend(bar);
+  else (scope as Element).prepend(bar);
+  return bar;
+}
+
+function showError(bar: HTMLElement, text: string) {
+  bar.classList.add('ala-error');
+  bar.setAttribute('role', 'alert');
+  bar.textContent = `${text} `;
+  const a = bar.ownerDocument.createElement('a');
   a.href = '#';
   a.textContent = 'Open settings';
   a.addEventListener('click', (e) => {
     e.preventDefault();
     browser.runtime.sendMessage({ type: 'open-settings' });
   });
-  el.append(a);
+  bar.append(a);
 }
 
-const verdictText = (v: Verdict) => (v.popularity ? `${v.health} · ${v.popularity}` : v.health);
+function watchSettings() {
+  if (watching) return;
+  watching = true;
+  (browser.storage as any)?.onChanged?.addListener((changes: any, area: string) => {
+    if (area !== 'local') return;
+    const next = changes?.[SETTINGS_KEY]?.newValue as Partial<Settings> | undefined;
+    if (!next?.deadDisplay) return;
+    deadDisplay = next.deadDisplay;
+    applyDead();
+  });
+}
 
 export function runOnPage(doc: Document = document, loc: Location = location): void {
   if (running) return;
   clearMarks(doc);
-  const status = banner(doc);
+  watchSettings();
+  const style = el(doc, 'style', 'style', 'ala-style', CSS);
+  (doc.head ?? doc.documentElement).append(style);
+  const scope = findScope(doc, loc);
+  const bar = showBar(scope, doc);
   const links = extractLinks(doc, loc);
   const byRepo = new Map<string, HTMLAnchorElement[]>();
-  for (const { el, repo } of links) {
-    if (!repo) mark(el, 'not analyzed', 'not-analyzed');
-    else {
+  const counts = { healthy: 0, aging: 0, dead: 0, unknown: 0, notAnalyzed: 0 };
+  for (const { el: a, repo } of links) {
+    if (!repo) {
+      const m = el(doc, 'span', 'not-analyzed', 'ala-marker');
+      m.append(pill(doc, 'ala-not-analyzed', '⊘', 'not analyzed', 'This link does not point to a GitHub repo, so it was skipped.'));
+      a.after(m);
+      counts.notAnalyzed++;
+    } else {
       const k = repoKey(repo);
-      byRepo.set(k, [...(byRepo.get(k) ?? []), el]);
+      byRepo.set(k, [...(byRepo.get(k) ?? []), a]);
     }
   }
   if (!byRepo.size) {
-    status.textContent = 'No GitHub repos found';
+    bar.textContent = 'No GitHub repos found';
     return;
   }
 
-  running = true;
+  setRunning(true);
+  deadDisplay = DEFAULT_SETTINGS.deadDisplay;
   const now = new Date();
   let settings: Settings = DEFAULT_SETTINGS;
   const port = browser.runtime.connect({ name: PORT_NAME });
-  const finish = () => { running = false; port.disconnect(); };
-  status.textContent = `0 / ${byRepo.size}`;
+  const finish = () => { setRunning(false); port.disconnect(); };
+  bar.textContent = `0 / ${byRepo.size} repos`;
+
+  const contributors = (key: string) => {
+    if (!cache.has(key)) {
+      cache.set(
+        key,
+        Promise.resolve(browser.runtime.sendMessage({ type: 'contributors', key }))
+          .then((r: ContributorsResponse | undefined) => r?.count ?? null)
+          .catch(() => null),
+      );
+    }
+    return cache.get(key)!;
+  };
 
   const apply = (r: RepoResult) => {
-    const text =
-      r.status === 'ok' ? verdictText(classify(r.signals, settings, now)) : 'unknown';
-    for (const a of byRepo.get(r.key) ?? []) mark(a, text, r.status);
+    for (const a of byRepo.get(r.key) ?? []) {
+      const marker = el(doc, 'span', 'unknown', 'ala-marker');
+      let health: Verdict['health'] = 'unknown';
+      if (r.status === 'ok') {
+        const v = classify(r.signals, settings, now);
+        health = v.health;
+        const hp = pill(
+          doc, `ala-${health}`, { healthy: '✓', aging: '◐', dead: '✕', unknown: '?' }[health],
+          health === 'unknown' ? 'Unknown' : health[0]!.toUpperCase() + health.slice(1),
+          healthMeaning(health, settings),
+        );
+        addSignals(doc, hp, r.signals, () => contributors(r.key));
+        marker.append(hp);
+        if (v.popularity) {
+          const pp = pill(
+            doc, 'ala-popularity', '★'.repeat({ niche: 1, known: 2, popular: 3 }[v.popularity]),
+            v.popularity[0]!.toUpperCase() + v.popularity.slice(1), popMeaning(v.popularity, settings),
+          );
+          addSignals(doc, pp, r.signals, () => contributors(r.key));
+          marker.append(pp);
+        }
+        if (health !== 'unknown') marker.setAttribute(MARK, 'ok');
+      } else {
+        marker.append(pill(doc, 'ala-unknown', '?', 'Unknown', REASONS[r.reason] ?? REASONS.network!));
+      }
+      counts[health]++;
+      a.after(marker);
+      if (health === 'dead') {
+        deadEntries.push((a.closest('li') ?? a.parentElement ?? a) as HTMLElement);
+      }
+    }
+    applyDead();
+  };
+
+  const showDone = (m: Extract<ServerMessage, { type: 'end' }>) => {
+    const secs = `${(m.durationMs / 1000).toFixed(1)} s`;
+    const analyzed = counts.healthy + counts.aging + counts.dead + counts.unknown;
+    const parts = [
+      `${analyzed} analyzed`, `${counts.healthy} healthy`, `${counts.aging} aging`,
+      `${counts.dead} dead`, `${counts.unknown} unknown`, `${counts.notAnalyzed} not analyzed`,
+      m.rateLimited ? `Stopped after ${secs}` : `Done in ${secs}`,
+    ];
+    bar.textContent = parts.join(' · ');
+    if (m.rateLimited) {
+      bar.append(el(doc, 'span', 'warning', 'ala-warning',
+        'GitHub rate limit reached. Repos not fetched yet are marked Unknown. Run again later.'));
+    }
   };
 
   port.onMessage.addListener((m: ServerMessage) => {
     switch (m.type) {
-      case 'settings': settings = { ...DEFAULT_SETTINGS, ...m.settings, pat: null }; break;
-      case 'progress': status.textContent = `${m.done} / ${m.total}`; break;
-      case 'results': m.items.forEach(apply); break;
-      case 'end':
-        status.textContent = `Done in ${(m.durationMs / 1000).toFixed(1)} s${m.rateLimited ? ' (rate limit reached)' : ''}`;
-        finish();
+      case 'settings':
+        settings = { ...DEFAULT_SETTINGS, ...m.settings, pat: null };
+        deadDisplay = settings.deadDisplay;
         break;
+      case 'progress': bar.textContent = `${m.done} / ${m.total} repos`; break;
+      case 'results': m.items.forEach(apply); break;
+      case 'end': showDone(m); finish(); break;
       case 'error':
-        showError(status, m.kind === 'no-token' ? 'No GitHub token saved.' : 'GitHub rejected the token.', true);
+        showError(bar, m.kind === 'no-token' ? 'Add a GitHub token to analyze.' : 'GitHub rejected your token.');
         finish();
         break;
     }
   });
-  port.onDisconnect.addListener(() => { running = false; });
+  port.onDisconnect.addListener(() => setRunning(false));
   port.postMessage({ type: 'start', repos: [...byRepo.keys()] } satisfies ClientMessage);
 }

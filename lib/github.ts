@@ -158,3 +158,22 @@ export async function runAnalysis(
   }
   return { outcome: 'done', rateLimited };
 }
+
+export async function fetchContributors(key: string, token: string, d: Deps = {}): Promise<number | null> {
+  const f = d.fetchImpl ?? fetch;
+  try {
+    const res = await f(`${API_ORIGIN}/repos/${key}/contributors?per_page=1&anon=1`, {
+      method: 'GET',
+      headers: { Authorization: `bearer ${token}`, Accept: 'application/vnd.github+json' },
+      signal: d.signal,
+    });
+    if (!res.ok) return null;
+    const link = res.headers.get('link') ?? '';
+    const last = /<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(link);
+    if (last) return Number(last[1]);
+    const body = await res.json();
+    return Array.isArray(body) ? body.length : null;
+  } catch {
+    return null;
+  }
+}

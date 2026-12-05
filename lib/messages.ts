@@ -49,4 +49,9 @@ export type ServerMessage =
   | { type: 'end'; durationMs: number; rateLimited: boolean }
   | { type: 'error'; kind: 'no-token' | 'bad-token' };
 
-export type RuntimeMessage = { type: 'open-settings' } | { type: 'run' };
+export type RuntimeMessage =
+  | { type: 'open-settings' }
+  | { type: 'run' }
+  | { type: 'contributors'; key: string };
+
+export type ContributorsResponse = { count: number | null };

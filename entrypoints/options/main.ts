@@ -3,7 +3,13 @@ import { readSettings, writeSettings } from '../../lib/settings';
 const input = document.getElementById('pat') as HTMLInputElement;
 const status = document.getElementById('status') as HTMLElement;
 
-readSettings().then((s) => { input.value = s.pat ?? ''; });
+const dead = document.getElementById('dead-display') as HTMLSelectElement;
+
+readSettings().then((s) => { input.value = s.pat ?? ''; dead.value = s.deadDisplay; });
+
+dead.addEventListener('change', () => {
+  writeSettings({ deadDisplay: dead.value as 'normal' | 'dimmed' | 'hidden' });
+});
 
 document.getElementById('save')!.addEventListener('click', async () => {
   const pat = input.value.trim();

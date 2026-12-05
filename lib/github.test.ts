@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildQuery, fetchBatch, runAnalysis } from './github';
+import { buildQuery, fetchBatch, fetchContributors, runAnalysis } from './github';
 
 const repo = (name: string) => ({
   nameWithOwner: name, isArchived: false, stargazerCount: 5, issues: { totalCount: 1 },
@@ -79,5 +79,22 @@ describe('github client', () => {
     });
     await runAnalysis(keys, 't', { onResults: vi.fn(), onProgress: vi.fn() }, { fetchImpl: f as any, sleep });
     expect(f).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe('fetchContributors', () => {
+  it('REQ-18/AD-6: GET to api.github.com, count from Link last page', async () => {
+    const f = vi.fn(async () => new Response('[{}]', {
+      headers: { link: '<https://api.github.com/repositories/1/contributors?per_page=1&anon=1&page=42>; rel="last"' },
+    }));
+    expect(await fetchContributors('a/b', 'tok', { fetchImpl: f as any })).toBe(42);
+    const [url, init] = f.mock.calls[0] as any;
+    expect(url).toBe('https://api.github.com/repos/a/b/contributors?per_page=1&anon=1');
+    expect(init.method).toBe('GET');
+  });
+  it('falls back to body length, and null on failure', async () => {
+    expect(await fetchContributors('a/b', 't', { fetchImpl: (async () => new Response('[{}]')) as any })).toBe(1);
+    expect(await fetchContributors('a/b', 't', { fetchImpl: (async () => new Response('', { status: 500 })) as any })).toBeNull();
+    expect(await fetchContributors('a/b', 't', { fetchImpl: (async () => { throw new Error('x'); }) as any })).toBeNull();
   });
 });

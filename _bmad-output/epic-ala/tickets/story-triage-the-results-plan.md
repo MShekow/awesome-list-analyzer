@@ -3,14 +3,14 @@ title: 'Triage the results'
 type: feature
 ticket: 'story-triage-the-results'
 created: '2026-12-05'
-status: ready-for-dev
-baseline_revision: ''
+status: built
+baseline_revision: 'b08f8986c6c042c012bdeb82b3a941bab76f3dde'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: [_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md, _bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md, _bmad-output/epic-ala/ux-epic-ala/DESIGN.md, _bmad-output/epic-ala/ux-epic-ala/EXPERIENCE.md, _bmad-output/epic-ala/ux-epic-ala/mockups/triage.html]
 ---
@@ -67,12 +67,12 @@ context: [_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md, _bmad-output/epi
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/messages.ts`, `lib/github.ts`, `entrypoints/background.ts` -- contributors request, GET only, cached per page -- REQ-18, AD-6
-- [ ] `lib/page.ts` -- pills, hover cards with meaning lines and reasons, inline summary bar with counts and duration, state texts from `EXPERIENCE.md#state-patterns` -- REQ-16 to REQ-19, REQ-31
-- [ ] `lib/page.ts` -- dead-entry display classes on the closest `li` (else parent block), live via `storage.onChanged` -- REQ-20, INV-3
-- [ ] `entrypoints/github.content.ts` -- Analyze button with tooltip, one button, disabled while running -- REQ-01
-- [ ] `entrypoints/options/*` -- display-mode select -- REQ-20
-- [ ] `lib/page.test.ts`, `lib/github.test.ts` -- tests for every matrix row
+- [x] `lib/messages.ts`, `lib/github.ts`, `entrypoints/background.ts` -- contributors request, GET only, cached per page -- REQ-18, AD-6
+- [x] `lib/page.ts` -- pills, hover cards with meaning lines and reasons, inline summary bar with counts and duration, state texts from `EXPERIENCE.md#state-patterns` -- REQ-16 to REQ-19, REQ-31
+- [x] `lib/page.ts` -- dead-entry display classes on the closest `li` (else parent block), live via `storage.onChanged` -- REQ-20, INV-3
+- [x] `entrypoints/github.content.ts` -- Analyze button with tooltip, one button, disabled while running -- REQ-01
+- [x] `entrypoints/options/*` -- display-mode select -- REQ-20
+- [x] `lib/page.test.ts`, `lib/github.test.ts` -- tests for every matrix row
 
 **Acceptance Criteria:**
 - REQ-19: WHEN a run ends, the bar counts shall equal the number of markers of each kind.
@@ -87,6 +87,12 @@ context: [_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md, _bmad-output/epi
 ## Plan Change Log
 
 ## Review Triage Log
+
+- patch (medium): tip node deleted on re-run — fixed
+- patch (low): not-analyzed pill lacked icon — fixed
+- patch (medium): contributors cache reset per run — moved to module scope
+- defer: nested-li targeting; sender check
+- rejected: listener leak, bar text format, test-gap notes (low/false)
 
 ## Design Notes
 

@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
-import { runAnalysis } from '../lib/github';
-import { PORT_NAME, type ClientMessage, type RuntimeMessage, type ServerMessage } from '../lib/messages';
+import { fetchContributors, runAnalysis } from '../lib/github';
+import { PORT_NAME, type ClientMessage, type ContributorsResponse, type RuntimeMessage, type ServerMessage } from '../lib/messages';
 import { readSettings } from '../lib/settings';
 
 export default defineBackground(() => {
@@ -22,8 +22,15 @@ export default defineBackground(() => {
     } catch { /* page cannot be scripted (e.g. browser pages) */ }
   });
 
-  browser.runtime.onMessage.addListener((m: RuntimeMessage) => {
+  browser.runtime.onMessage.addListener((m: RuntimeMessage, _sender, sendResponse) => {
     if (m?.type === 'open-settings') browser.runtime.openOptionsPage();
+    if (m?.type === 'contributors') {
+      readSettings()
+        .then((s) => (s.pat && /^[\w.-]+\/[\w.-]+$/.test(m.key) ? fetchContributors(m.key, s.pat) : null))
+        .catch(() => null)
+        .then((count) => sendResponse({ count } satisfies ContributorsResponse));
+      return true;
+    }
   });
 
   browser.runtime.onConnect.addListener((port) => {

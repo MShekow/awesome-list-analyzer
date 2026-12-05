@@ -7,12 +7,14 @@ const h = vi.hoisted(() => ({
   sent: [] as any[],
   onMessage: [] as Array<(m: any) => void>,
   store: {} as Record<string, unknown>,
+  changed: [] as Array<(c: any, a: string) => void>,
+  sendMessage: vi.fn(async (_m: any) => ({ count: 7 })),
 }));
 
 vi.mock('wxt/browser', () => ({
   browser: {
     runtime: {
-      sendMessage: vi.fn(),
+      sendMessage: (m: any) => h.sendMessage(m),
       connect: () => ({
         postMessage: (m: any) => h.sent.push(m),
         disconnect: () => {},
@@ -21,6 +23,7 @@ vi.mock('wxt/browser', () => ({
       }),
     },
     storage: {
+      onChanged: { addListener: (l: any) => h.changed.push(l) },
       local: {
         get: async (k: string) => ({ [k]: h.store[k] }),
         set: async (o: Record<string, unknown>) => Object.assign(h.store, o),
@@ -30,6 +33,7 @@ vi.mock('wxt/browser', () => ({
 }));
 
 import { runOnPage } from './page';
+import { injectButton } from './button';
 import { readSettings, writeSettings } from './settings';
 
 const html = readFileSync(resolve(process.cwd(), 'tests/fixtures/readme.html'), 'utf8');
@@ -42,6 +46,7 @@ const signals = (resolved: string) => ({
     openIssues: 0, openPRs: 0, latestRelease: null,
   },
 });
+const DEFAULT = { version: 1, health: { healthyMaxMonths: 3, agingMaxMonths: 9 }, popularity: { knownMinStars: 100, popularMinStars: 1001 }, deadDisplay: 'normal' };
 const emit = (m: any) => h.onMessage.forEach((l) => l(m));
 const originals = () => [...document.querySelectorAll('a')].map((a) => a.outerHTML);
 
@@ -100,7 +105,101 @@ describe('runOnPage', () => {
   it('REQ-09: progress shows "<done> / <total>"', () => {
     runOnPage(document, loc);
     emit({ type: 'progress', done: 0, total: 1 });
-    expect(document.querySelector('[data-ala="status"]')?.textContent).toBe('0 / 1');
+    expect(document.querySelector('[data-ala="status"]')?.textContent).toBe('0 / 1 repos');
+  });
+});
+
+const deadSignals = (resolved: string) => {
+  const r = signals(resolved);
+  r.signals.lastCommit = '2000-01-01T00:00:00Z';
+  r.signals.stars = 5000;
+  return r;
+};
+const barText = () => document.querySelector('[data-ala="status"]')!.textContent!;
+
+describe('triage', () => {
+  afterEach(() => emit({ type: 'end', durationMs: 0, rateLimited: false }));
+
+  it('REQ-19/31: bar counts equal markers and shows duration', () => {
+    runOnPage(document, loc);
+    emit({ type: 'results', items: [deadSignals('foo/bar')] });
+    emit({ type: 'end', durationMs: 1234, rateLimited: false });
+    const dead = document.querySelectorAll('[data-ala="ok"]').length;
+    expect(dead).toBe(3);
+    expect(barText()).toContain('3 analyzed');
+    expect(barText()).toContain('3 dead');
+    expect(barText()).toContain('4 not analyzed');
+    expect(document.querySelectorAll('[data-ala="not-analyzed"]')).toHaveLength(4);
+    expect(barText()).toContain('Done in 1.2 s');
+  });
+
+  it('REQ-19: rate limit adds an amber line', () => {
+    runOnPage(document, loc);
+    emit({ type: 'end', durationMs: 2000, rateLimited: true });
+    expect(barText()).toContain('Stopped after 2.0 s');
+    expect(document.querySelector('[data-ala="warning"]')?.textContent).toContain('rate limit');
+  });
+
+  it('REQ-18: pills show icon and word, meaning from snapshot; one contributors request', async () => {
+    h.sendMessage.mockClear();
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...{ version: 1, health: { healthyMaxMonths: 2, agingMaxMonths: 5 }, popularity: { knownMinStars: 10, popularMinStars: 50 }, deadDisplay: 'normal' } } });
+    emit({ type: 'results', items: [signals('foo/bar')] });
+    const pills = [...document.querySelectorAll<HTMLElement>('[data-ala="pill"]')];
+    expect(pills[0]!.textContent).toContain('✓ Healthy');
+    expect(pills[0]!.textContent).toContain('Last commit within 2 months.');
+    expect(pills[1]!.textContent).toContain('★ Niche');
+    for (const p of pills) p.dispatchEvent(new Event('mouseenter'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.sendMessage.mock.calls.filter((c) => c[0].type === 'contributors')).toHaveLength(1);
+    expect(pills[0]!.textContent).toContain('Contributors: 7');
+  });
+
+  it('REQ-18: unknown pill gives the reason; not-analyzed explains', () => {
+    runOnPage(document, loc);
+    emit({ type: 'results', items: [{ key: 'foo/bar', status: 'unknown', reason: 'not-found' }] });
+    expect(document.querySelector('[data-ala="unknown"]')?.textContent).toContain('? Unknown');
+    expect(document.querySelector('[data-ala="unknown"]')?.textContent).toContain('private, deleted');
+    expect(document.querySelector('[data-ala="not-analyzed"]')?.textContent).toContain('not point to a GitHub repo');
+  });
+
+  it('REQ-20/INV-3: display modes apply live, DOM keeps entries, unknown untouched', () => {
+    const before = document.querySelectorAll('li').length;
+    runOnPage(document, loc);
+    emit({ type: 'results', items: [deadSignals('foo/bar')] });
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { deadDisplay: 'hidden' } } }, 'local'));
+    expect(document.querySelectorAll('li.ala-dead-hidden')).toHaveLength(3);
+    expect(document.querySelectorAll('li')).toHaveLength(before);
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { deadDisplay: 'dimmed' } } }, 'local'));
+    expect(document.querySelectorAll('li.ala-dead-dimmed')).toHaveLength(3);
+    expect(document.querySelectorAll('li.ala-dead-hidden')).toHaveLength(0);
+  });
+
+  it('unknown entries are never dimmed or hidden', () => {
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT, deadDisplay: 'hidden' } });
+    emit({ type: 'results', items: [{ key: 'foo/bar', status: 'unknown', reason: 'network' }] });
+    expect(document.querySelectorAll('[class*="ala-dead"]')).toHaveLength(0);
+  });
+
+  it('REQ-01: button injected once, starts a run, disabled while running', () => {
+    document.documentElement.innerHTML = readFileSync(resolve(process.cwd(), 'tests/fixtures/readme-header.html'), 'utf8');
+    const b = injectButton(document)!;
+    expect(injectButton(document)).toBe(b);
+    expect(document.querySelectorAll('button[data-ala="button"]')).toHaveLength(1);
+    expect(b.title).toBe('Analyze repo health');
+    b.click();
+    expect(b.disabled).toBe(true);
+    expect(b.textContent).toBe('Analyzing…');
+    b.click();
+    expect(h.sent).toHaveLength(1);
+    emit({ type: 'end', durationMs: 0, rateLimited: false });
+    expect(b.disabled).toBe(false);
+    expect(document.querySelector('button[data-ala="button"]')).toBe(b);
+  });
+
+  it('REQ-01: no README, no button', () => {
+    expect(injectButton(document)).toBeNull();
   });
 });
 
