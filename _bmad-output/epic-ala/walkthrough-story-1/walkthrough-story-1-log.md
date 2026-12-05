@@ -26,3 +26,11 @@ Session: ses_dbe3d76f2ffe5hqxva7l0IG72X · Timestamp: 2026-12-05T17:38:54+0100
 - Action: user drove re-run, no-token message, and an off-github.com list in Chrome.
 - Result: all three worked as expected (REQ-25, REQ-04, REQ-06 in Chrome). Off-github list size and timing not reported.
 - Open: Firefox and OQ-6; timed 300-entry off-github list.
+
+## 4 — whole change — Drive (Firefox via wxt dev)
+
+Session: ses_dbe3d76f2ffe5hqxva7l0IG72X · Timestamp: 2026-12-05T17:42:29+0100
+
+- Action: user drove the Firefox MV3 dev build on github.com/ottosulin/awesome-ai-security with a saved PAT.
+- Result: markers appear, run took 14 s (REQ-29, REQ-30 met in Firefox). No permission prompt appeared and no console errors. OQ-6 resolved for the dev build: no "Grant access" button needed. Not verified for a permanent install of a signed build.
+- Open: timed 300-entry list off github.com.
