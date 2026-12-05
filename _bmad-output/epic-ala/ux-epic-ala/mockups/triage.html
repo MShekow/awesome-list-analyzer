@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Triage mockup (S2)</title>
+<style>
+:root{--ala-accent:#5b3df5;--ala-bg:#fff;--ala-fg:#1f2328;--ala-muted:#59636e;--ala-border:#d1d9e0;--ala-surface:#f6f8fa;
+--ala-healthy-fg:#116329;--ala-healthy-bg:#dafbe1;--ala-aging-fg:#7d4e00;--ala-aging-bg:#fff1c2;--ala-dead-fg:#a0111f;--ala-dead-bg:#ffe1e0;
+--ala-unknown-fg:#4b5563;--ala-unknown-bg:#eceff3;--ala-pop-fg:#4a2fc4;--ala-pop-bg:#efeaff}
+[data-theme=dark]{--ala-bg:#0d1117;--ala-fg:#e6edf3;--ala-muted:#9198a1;--ala-border:#3d444d;--ala-surface:#151b23;
+--ala-healthy-fg:#7ee787;--ala-healthy-bg:#12361f;--ala-aging-fg:#f2cc60;--ala-aging-bg:#3a2d0a;--ala-dead-fg:#ff9492;--ala-dead-bg:#4a1519;
+--ala-unknown-fg:#b6bec8;--ala-unknown-bg:#262d36;--ala-pop-fg:#b9a8ff;--ala-pop-bg:#2a2352}
+body{margin:0;background:var(--ala-bg);color:var(--ala-fg);font:14px/1.5 system-ui,sans-serif}
+.ctl{position:sticky;top:0;background:var(--ala-surface);border-bottom:1px solid var(--ala-border);padding:8px 16px;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;z-index:5}
+.ctl select,.ctl button{font:inherit}
+main{max-width:860px;margin:0 auto;padding:24px}
+.readme-head{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--ala-border);border-radius:6px 6px 0 0;padding:8px 16px;background:var(--ala-surface)}
+.readme-body{border:1px solid var(--ala-border);border-top:0;padding:16px 24px;border-radius:0 0 6px 6px}
+.ala-btn{background:var(--ala-accent);color:#fff;border:0;border-radius:6px;padding:5px 12px;font-weight:600;cursor:pointer}
+.ala-btn:focus-visible,.ala-pill:focus-visible{outline:2px solid var(--ala-accent);outline-offset:2px}
+.ala-btn[disabled]{opacity:.7;cursor:progress}
+.ala-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--ala-border);border-left:4px solid var(--ala-accent);background:var(--ala-surface);border-radius:6px;padding:8px 12px;margin-bottom:16px}
+.ala-bar .t{font-weight:600;margin-right:4px}.ala-bar .d{margin-left:auto;color:var(--ala-muted)}
+.ala-bar .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}.ala-bar .warn{width:100%;color:var(--ala-aging-fg);background:var(--ala-aging-bg);border-radius:4px;padding:4px 8px;font-size:13px}
+.ala-card .mean{margin:0 0 6px;font-weight:600}
+.tip{position:relative;display:inline-block}.tip .ala-card{left:auto;right:0;width:260px}.tip:hover .ala-card,.tip:focus-within .ala-card{display:block}
+.ala-bar.err{border-left-color:var(--ala-dead-fg)}
+.ala-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:18px;padding:0 7px;border-radius:999px;margin-left:6px;vertical-align:1px;cursor:default;border:1px solid transparent;position:relative;white-space:nowrap}
+.ala-healthy{color:var(--ala-healthy-fg);background:var(--ala-healthy-bg)}.ala-aging{color:var(--ala-aging-fg);background:var(--ala-aging-bg)}
+.ala-dead{color:var(--ala-dead-fg);background:var(--ala-dead-bg)}.ala-unknown{color:var(--ala-unknown-fg);background:var(--ala-unknown-bg)}
+.ala-na{color:var(--ala-muted);border:1px dashed var(--ala-border);background:transparent}
+.ala-pop{color:var(--ala-pop-fg);background:var(--ala-pop-bg)}
+.ala-card{display:none;position:absolute;left:0;top:26px;z-index:4;min-width:230px;background:var(--ala-bg);color:var(--ala-fg);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px 12px;font-weight:400;font-size:12px;white-space:normal}
+.ala-pill:hover .ala-card,.ala-pill:focus .ala-card{display:block}
+.ala-card h4{margin:0 0 6px;font-size:12px}.ala-card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}.ala-card dt{color:var(--ala-muted)}.ala-card dd{margin:0;text-align:right}
+li{margin:8px 0}
+.mode-dimmed li.is-dead{opacity:.45}.mode-hidden li.is-dead{display:none}
+</style></head><body>
+<div class="ctl">
+ <label>Theme <select id="theme"><option>light</option><option>dark</option></select></label>
+ <label>Dead entries <select id="mode"><option value="normal">normal</option><option value="dimmed">dimmed</option><option value="hidden">hidden</option></select></label>
+ <label>Run state <select id="state"><option value="idle">K0 idle</option><option value="run">K1 running</option><option value="done" selected>K2 done</option><option value="rate">K2 rate limit</option><option value="empty">no repos</option><option value="token">no token</option><option value="badtoken">bad token</option></select></label>
+ <span>Hover or Tab to a pill for details.</span>
+</div>
+<main>
+ <div class="readme-head"><strong>README.md</strong><span class="tip"><button class="ala-btn" id="btn" aria-describedby="btn-tip">Analyze</button><span class="ala-card" id="btn-tip" role="tooltip"><h4>Analyze repo health</h4><p class="mean">From the Awesome-List Analyzer extension.</p>Click to check every GitHub repo linked in this README. The extension marks each one with its health and popularity. Your original links stay on the page.</span></span></div>
+ <div class="readme-body">
+  <div id="bar"></div>
+  <h2>Tools</h2>
+  <ul id="list" class="mode-normal"></ul>
+ </div>
+</main>
+<script>
+const icon={healthy:'✓',aging:'◐',dead:'✕',unknown:'?'},label={healthy:'Healthy',aging:'Aging',dead:'Dead',unknown:'Unknown'};
+const star={niche:'★',known:'★★',popular:'★★★'};
+const hmean={healthy:'Last commit within 3 months.',aging:'Last commit 3–9 months ago.',dead:'Archived, or last commit over 9 months ago.'};
+const pmean={niche:'Niche: fewer than 100 stars.',known:'Known: 100 to 1,000 stars.',popular:'Popular: more than 1,000 stars.'};
+const why={rate:'GitHub rate limit was reached before this repo was fetched. Run again later.',private:'Repo is private, deleted, or not visible to your token.',na:'This link does not point to a GitHub repo, so it was skipped.'};
+const rows=[['garak','healthy','popular',{commit:'3 days ago',stars:'6,120',issues:41,prs:9,release:'v0.10 (2 wk ago)',contrib:'88'}],
+['promptmap','aging','known',{commit:'6 months ago',stars:'940',issues:12,prs:2,release:'v1.2 (7 mo ago)',contrib:'14'}],
+['old-fuzzer','dead','niche',{commit:'2 years ago',stars:'61',issues:3,prs:0,release:'none',contrib:'2'}],
+['archived-scanner','dead','known',{commit:'archived',stars:'310',issues:0,prs:0,release:'v0.3',contrib:'5'}],
+['private-repo','unknown',null,null],['Vendor blog post','na',null,null]];
+const $=s=>document.querySelector(s);
+function note(n,t){return `<span class="ala-card" role="tooltip"><h4>${n}</h4><p class="mean">${t}</p></span>`}
+function pill(cls,txt,card){return `<span class="ala-pill ${cls}" tabindex="0">${txt}${card||''}</span>`}
+function card(n,d,mean){return `<span class="ala-card" role="tooltip"><h4>${n}</h4><p class="mean">${mean}</p><dl><dt>Last commit</dt><dd>${d.commit}</dd><dt>Stars</dt><dd>${d.stars}</dd><dt>Open issues / PRs</dt><dd>${d.issues} / ${d.prs}</dd><dt>Latest release</dt><dd>${d.release}</dd><dt>Contributors</dt><dd>${d.contrib}</dd></dl></span>`}
+function render(){const s=$('#state').value,analyzed=['done','rate'].includes(s);
+ $('#list').innerHTML=rows.map(([n,h,p,d])=>{let m='';
+  if(analyzed){ if(h==='na')m=pill('ala-na','not analyzed',note('Not analyzed',why.na));
+   else if(h==='unknown')m=pill('ala-unknown',icon.unknown+' Unknown',note(n,why.private));
+   else if(s==='rate'&&n==='old-fuzzer')m=pill('ala-unknown',icon.unknown+' Unknown',note(n,why.rate));
+   else m=pill('ala-'+h,icon[h]+' '+label[h],card(n,d,hmean[h]))+pill('ala-pop',star[p]+' '+p[0].toUpperCase()+p.slice(1),card(n,d,pmean[p]));}
+  return `<li class="${analyzed&&h==='dead'&&!(s==='rate'&&n==='old-fuzzer')?'is-dead':''}"><a href="#">${n}</a>${m} — description</li>`}).join('');
+ $('#list').className='mode-'+$('#mode').value;
+ const btn=$('#btn');btn.disabled=s==='run';btn.textContent=s==='run'?'Analyzing…':'Analyze';
+ const done=(c)=>c;const B={idle:'',run:`<div class="ala-bar" role="status"><span class="t">Analyzing</span> 143 / 300 repos</div>`,
+ done:`<div class="ala-bar" role="status"><div class="row"><span class="t">266 analyzed</span>${pill('ala-healthy','✓ 61 healthy')}${pill('ala-aging','◐ 80 aging')}${pill('ala-dead','✕ 125 dead')}${pill('ala-unknown','? 0 unknown')}${pill('ala-na','34 not analyzed')}<span class="d">Done in 41.2 s</span></div></div>`,
+ rate:`<div class="ala-bar" role="status"><div class="row"><span class="t">196 analyzed</span>${pill('ala-healthy','✓ 40 healthy')}${pill('ala-aging','◐ 52 aging')}${pill('ala-dead','✕ 70 dead')}${pill('ala-unknown','? 104 unknown')}${pill('ala-na','34 not analyzed')}<span class="d">Stopped after 28.9 s</span></div><div class="warn">⚠ GitHub rate limit reached. Repos not fetched yet are marked Unknown. Run again later.</div></div>`,
+ empty:`<div class="ala-bar" role="status">No GitHub repos found</div>`,
+ token:`<div class="ala-bar err" role="alert">Add a GitHub token to analyze. <a href="#">Open settings</a></div>`,
+ badtoken:`<div class="ala-bar err" role="alert">GitHub rejected your token. <a href="#">Open settings</a></div>`};
+ $('#bar').innerHTML=B[s];}
+$('#theme').onchange=e=>document.documentElement.dataset.theme=e.target.value;
+$('#mode').onchange=render;$('#state').onchange=render;$('#btn').onclick=()=>{$('#state').value='done';render()};render();
+</script></body></html>

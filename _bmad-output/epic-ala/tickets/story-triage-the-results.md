@@ -6,7 +6,7 @@ parent: epic-ala
 covers: [REQ-01, REQ-18, REQ-19, REQ-20, REQ-31]
 okrs: [OKR-1]
 invariants: [INV-3]
-context: [_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md, _bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md]
+context: [_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md, _bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md, _bmad-output/epic-ala/ux-epic-ala/DESIGN.md, _bmad-output/epic-ala/ux-epic-ala/EXPERIENCE.md]
 after: [1]
 refined: true
 hitl: false
@@ -54,7 +54,9 @@ Verify: On `github.com/ottosulin/awesome-ai-security`, click the injected button
 - parent — _bmad-output/epic-ala/epic-ala.md, section Requirements
 - prd — _bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md, section Journeys and flows (UJ-1)
 - architecture — _bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md, section Component and state flows (Display), AD-4, AD-6
+- ux — _bmad-output/epic-ala/ux-epic-ala/EXPERIENCE.md (visuals, copy, states), DESIGN.md (tokens), mockups/triage.html
 
 ## Notes
 
-- Unknown: OQ-5 — marker, summary bar, and dimming visuals; the user runs Sally (`ux-epic`) before this story is built, then its DESIGN.md and EXPERIENCE.md paths go into References and `context`.
+- Decision: OQ-5 resolved by Sally's `ux-epic` run (`ux-epic-ala/`). User-facing text never shows the abbreviation "ALA".
+- Dependency: Unknown-pill hover reasons need S1 to record a cause per repo (rate limit, unreachable, not found).
