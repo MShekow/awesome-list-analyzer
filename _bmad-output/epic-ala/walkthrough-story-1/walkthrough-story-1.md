@@ -1,9 +1,9 @@
 # Walkthrough: story 1, Analyze and mark a list
 
-Target: commit `a93e8e0`. Current block: 1.
+Target: commit `a93e8e0`. Current block: 2.
 
-- [ ] **1. Intent** (unvisited)
-- [ ] **2. Broad strokes** (unvisited)
+- [x] **1. Intent**
+- [ ] **2. Broad strokes** (current)
 - [ ] **3. Pure core: extract and classify** (unvisited)
 - [ ] **4. GitHub client** (unvisited)
 - [ ] **5. Run flow: background and page** (unvisited)
