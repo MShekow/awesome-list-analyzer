@@ -18,6 +18,15 @@
         <option value="hidden">Hide</option>
       </select>
     </label></p>
+    <h2>Health thresholds</h2>
+    <p><label>Healthy up to (months) <input id="healthy-months" type="number" min="1" step="1" /></label></p>
+    <p><label>Aging months (up to) <input id="aging-months" type="number" min="1" step="1" /></label></p>
+    <h2>Popularity bands</h2>
+    <p><label>Known from (stars) <input id="known-stars" type="number" min="1" step="1" /></label></p>
+    <p><label>Popular from (stars) <input id="popular-stars" type="number" min="1" step="1" /></label></p>
+    <p><button id="save-tuning">Save thresholds</button> <span id="tuning-status" role="status"></span></p>
+    <h2>GitHub access</h2>
+    <p><span id="access-status"></span> <button id="grant-access">Grant access</button></p>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

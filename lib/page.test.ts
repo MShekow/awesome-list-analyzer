@@ -206,6 +206,31 @@ describe('triage', () => {
     expect(document.querySelector('button[data-ala="button"]')).toBe(b);
   });
 
+  it('REQ-28: a mid-run settings change keeps the active snapshot; the next run uses the new values', () => {
+    const snap = (healthy: number, aging: number) => ({
+      version: 1, health: { healthyMaxMonths: healthy, agingMaxMonths: aging },
+      popularity: { knownMinStars: 100, popularMinStars: 1001 }, deadDisplay: 'normal',
+    });
+    const pill = () => document.querySelector<HTMLElement>('[data-ala="pill"]')!.textContent!;
+    const old = signals('foo/bar');
+    old.signals.lastCommit = new Date(Date.now() - 60 * 86400_000).toISOString();
+
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: snap(3, 9) });
+    h.store['ala:settings'] = snap(1, 2);
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: snap(1, 2) } }, 'local'));
+    emit({ type: 'results', items: [old] });
+    expect(pill()).toContain('✓ Healthy');
+    emit({ type: 'end', durationMs: 0, rateLimited: false });
+
+    h.onMessage.length = 0;
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: snap(1, 2) });
+    emit({ type: 'results', items: [old] });
+    expect(pill()).not.toContain('✓ Healthy');
+    expect(document.querySelector('[data-ala="pill"]')!.className).toContain('ala-aging');
+  });
+
   it('REQ-01: no README, no button', () => {
     expect(injectButton(document)).toBeNull();
   });
