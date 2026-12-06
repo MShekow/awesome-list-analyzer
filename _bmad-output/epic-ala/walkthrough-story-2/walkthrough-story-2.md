@@ -1,11 +1,11 @@
 # Walkthrough: Story 2, Triage the results
 
-Target: commit `f605ae6` (`feat: triage the results`). Current block: 1.
+Target: commit `f605ae6` (`feat: triage the results`). Current block: 4.
 
-- [ ] **1. Intent** — unvisited
-- [ ] **2. Broad strokes** — unvisited
-- [ ] **3. Pills and hover cards** — unvisited
-- [ ] **4. Summary bar** — unvisited
+- [x] **1. Intent** — done (live-tested, fixes committed)
+- [x] **2. Broad strokes** — done
+- [x] **3. Pills and hover cards** — done
+- [ ] **4. Summary bar** — current
 - [ ] **5. Dead-entry display** — unvisited
 - [ ] **6. Analyze button** — unvisited
 - [ ] **7. Periphery** — unvisited

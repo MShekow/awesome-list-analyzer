@@ -56,3 +56,4 @@ Verify: Set the healthy threshold to 1 month, re-run a list, and see entries mov
 
 - Decision (2026-12-04): Signed Firefox release lives here as a person-done step with the user's AMO account.
 - Assumption: Invalid threshold or band values are refused on save; the PRD is silent.
+- Firefox MV3 treats host_permissions as optional: a normal signed install may leave api.github.com access off (about:addons > Permissions), so runs fail as unknown. Verify on the signed build and document or prompt for it (OQ-6).
