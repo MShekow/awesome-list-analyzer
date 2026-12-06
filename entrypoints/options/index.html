@@ -2,31 +2,78 @@
 <html>
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Awesome-List Analyzer settings</title>
     <meta name="manifest.open_in_tab" content="true" />
   </head>
   <body>
-    <h1>Awesome-List Analyzer</h1>
-    <label>GitHub personal access token<br />
-      <input id="pat" type="password" size="50" autocomplete="off" />
-    </label>
-    <p><button id="save">Save</button> <button id="clear">Clear</button> <span id="status"></span></p>
-    <p><label>Dead entries<br />
-      <select id="dead-display">
-        <option value="normal">Show normally</option>
-        <option value="dimmed">Dim</option>
-        <option value="hidden">Hide</option>
-      </select>
-    </label></p>
-    <h2>Health thresholds</h2>
-    <p><label>Healthy up to (months) <input id="healthy-months" type="number" min="1" step="1" /></label></p>
-    <p><label>Aging months (up to) <input id="aging-months" type="number" min="1" step="1" /></label></p>
-    <h2>Popularity bands</h2>
-    <p><label>Known from (stars) <input id="known-stars" type="number" min="1" step="1" /></label></p>
-    <p><label>Popular from (stars) <input id="popular-stars" type="number" min="1" step="1" /></label></p>
-    <p><button id="save-tuning">Save thresholds</button> <span id="tuning-status" role="status"></span></p>
-    <h2>GitHub access</h2>
-    <p><span id="access-status"></span> <button id="grant-access">Grant access</button></p>
+    <main>
+      <header>
+        <h1>Awesome-List Analyzer</h1>
+        <p class="lead">Spot stale and popular projects on awesome lists.</p>
+      </header>
+
+      <section class="card">
+        <h2>GitHub token</h2>
+        <p class="hint">A personal access token lets the extension read repo data. It stays on this device.</p>
+        <label class="field">Personal access token
+          <input id="pat" type="password" autocomplete="off" />
+        </label>
+        <div class="actions">
+          <button id="save" class="primary">Save</button>
+          <button id="clear">Clear</button>
+          <span id="status" class="status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Dead entries</h2>
+        <p class="hint">How entries of dead projects look on the page.</p>
+        <label class="field">Display
+          <select id="dead-display">
+            <option value="normal">Show normally</option>
+            <option value="dimmed">Dim</option>
+            <option value="hidden">Hide</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>Health and popularity</h2>
+        <p class="hint">Changes apply from the next analysis run.</p>
+        <h3>Health thresholds</h3>
+        <div class="grid">
+          <label class="field">Healthy up to (months)
+            <input id="healthy-months" type="number" min="1" step="1" />
+          </label>
+          <label class="field">Aging up to (months)
+            <input id="aging-months" type="number" min="1" step="1" />
+          </label>
+        </div>
+        <h3>Popularity bands</h3>
+        <div class="grid">
+          <label class="field">Known from (stars)
+            <input id="known-stars" type="number" min="1" step="1" />
+          </label>
+          <label class="field">Popular from (stars)
+            <input id="popular-stars" type="number" min="1" step="1" />
+          </label>
+        </div>
+        <div class="actions">
+          <button id="save-tuning" class="primary">Save thresholds</button>
+          <span id="tuning-status" class="status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>GitHub access</h2>
+        <p class="hint">Firefox may ask you to allow access to the GitHub API.</p>
+        <div class="actions">
+          <span id="access-status" class="badge"></span>
+          <button id="grant-access">Grant access</button>
+        </div>
+      </section>
+    </main>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import './style.css';
 import { browser } from 'wxt/browser';
 import { readSettings, writeSettings } from '../../lib/settings';
 import { validateTuning } from '../../lib/validate';
@@ -49,7 +50,10 @@ document.getElementById('save-tuning')!.addEventListener('click', async () => {
 
 const ORIGINS = ['https://api.github.com/*'];
 const accessStatus = document.getElementById('access-status') as HTMLElement;
-const showAccess = (on: boolean) => { accessStatus.textContent = on ? 'Access to api.github.com: on' : 'Access to api.github.com: off'; };
+const showAccess = (on: boolean) => {
+  accessStatus.textContent = on ? 'api.github.com access: on' : 'api.github.com access: off';
+  accessStatus.classList.toggle('on', on);
+};
 browser.permissions.contains({ origins: ORIGINS }).then(showAccess, () => showAccess(false));
 document.getElementById('grant-access')!.addEventListener('click', () => {
   browser.permissions.request({ origins: ORIGINS }).then(showAccess, () => showAccess(false));
