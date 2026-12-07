@@ -15,7 +15,7 @@ On an awesome-list page you click **Analyze**. The extension then marks every Gi
 - **Hover card** with all signals: last commit, stars, open issues and PRs, latest release, and contributor count.
 - **Summary bar** with counts per class and the run duration.
 - **Dead-entry display**: show dead entries as normal, dimmed, or hidden. Hidden entries stay in the page DOM.
-- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, and dead-entry display.
+- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, and dead-entry display. Changes to these settings update already-analyzed pages immediately, with no new run.
 - **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repo pages.
 
 On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed". Re-running replaces the previous markers.
