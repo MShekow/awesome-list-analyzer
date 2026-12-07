@@ -31,6 +31,16 @@ describe('github client', () => {
     expect(out.items[2].signals.lastCommit).toBeNull();
   });
 
+  it('REQ-23: a renamed repo resolves to its new location', async () => {
+    const f = vi.fn(async () => json({ data: { r0: repo('NewOwner/New-Name') } }));
+    const out: any = await fetchBatch(['oldowner/old-name'], 'tok', { fetchImpl: f as any, sleep });
+    const [, init] = f.mock.calls[0] as any;
+    expect(JSON.parse(init.body).variables).toMatchObject({ o0: 'oldowner', n0: 'old-name' });
+    expect(out.items).toHaveLength(1);
+    expect(out.items[0]).toMatchObject({ key: 'oldowner/old-name', status: 'ok' });
+    expect(out.items[0].signals.resolved).toBe('newowner/new-name');
+  });
+
   it('INV-1/INV-2: every request is POST /graphql to api.github.com with query only', async () => {
     const f = vi.fn(async () => json({ data: { r0: repo('a/b') } }));
     await fetchBatch(['a/b'], 'tok', { fetchImpl: f as any, sleep });
