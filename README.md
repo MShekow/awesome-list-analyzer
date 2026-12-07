@@ -1,2 +1,98 @@
 # awesome-list-analyzer
-A Firefox/Chromium browser extension that analyzes awesome lists to find the most useful tools
+
+A Firefox and Chrome extension that analyzes awesome lists to find the most useful projects.
+
+On an awesome-list page you click **Analyze**. The extension then marks every GitHub repo link in place with its health and popularity. You can skip stale projects and shortlist the ones worth a look, for example 20 out of 300 entries in about 2 minutes.
+
+## Features
+
+- **Health marker** next to each repo link:
+  - **Healthy**: last commit within 3 months.
+  - **Aging**: last commit 3–9 months ago.
+  - **Dead**: archived, or last commit more than 9 months ago.
+  - **Unknown**: the repo could not be fetched, for example because it was not found or the rate limit was hit.
+- **Popularity marker**: **niche** (under 100 stars), **known** (100–1,000), or **popular** (over 1,000).
+- **Hover card** with all signals: last commit, stars, open issues and PRs, latest release, and contributor count.
+- **Summary bar** with counts per class and the run duration.
+- **Dead-entry display**: show dead entries as normal, dimmed, or hidden. Hidden entries stay in the page DOM.
+- **Settings**: your GitHub token, health thresholds, popularity bands, and dead-entry display.
+- **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repo pages.
+
+On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed". Re-running replaces the previous markers.
+
+## Privacy and safety
+
+- **Read-only:** the extension sends only read requests to the GitHub API.
+- **Token stays local:** your personal access token is stored in `browser.storage.local` and sent only to `api.github.com`.
+- **Original content preserved:** the extension never deletes original entries from the page.
+- **No telemetry.**
+
+## Setup
+
+You need [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/).
+
+```sh
+pnpm install
+```
+
+### Create a GitHub token
+
+Create a [personal access token](https://github.com/settings/tokens). The extension only reads public repo data, so a token with no extra scopes is enough. Open the extension's settings page and paste the token there. Without a token, Analyze shows a message linking to settings instead of starting.
+
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Run the extension in development mode with hot reload (Chrome). |
+| `pnpm dev:firefox` | Same, for Firefox (Manifest V3). |
+| `pnpm build` | Production build for Firefox and Chrome into `.output/`. |
+| `pnpm test` | Run the unit tests (Vitest, with happy-dom). |
+
+### Load a build manually
+
+After `pnpm build`:
+
+- **Chrome:** open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `.output/chrome-mv3`.
+- **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `.output/firefox-mv3/manifest.json`. Temporary add-ons are removed when Firefox restarts.
+
+### Signed Firefox release
+
+To install permanently in Firefox, sign an unlisted build with AMO:
+
+```sh
+export WEB_EXT_API_KEY=...      # AMO JWT issuer
+export WEB_EXT_API_SECRET=...   # AMO JWT secret
+pnpm release:firefox
+```
+
+The signed `.xpi` is written to `.output/signed/`. The signing keys must come from the environment. The extension is distributed internally and is not published to a store.
+
+## Project layout
+
+Built with [WXT](https://wxt.dev/), TypeScript (strict), and no UI framework.
+
+| Path | Purpose |
+| --- | --- |
+| `entrypoints/background.ts` | Owns the token and every GitHub API call. Injects the content script on non-GitHub pages. |
+| `entrypoints/github.content.ts` | Content script on github.com: the Analyze button. |
+| `entrypoints/inject.content.ts` | Content script for runs started from the toolbar on other pages. |
+| `entrypoints/options/` | Settings page (plain HTML and TypeScript). |
+| `lib/` | Shared modules, each with its Vitest tests beside it: `extract` (links to repos), `classify` (signals and settings to verdict), `github` (API client), `settings`, `messages` (types), `page`, `button`, `sender`, `validate`. |
+| `tests/fixtures/` | HTML fixture pages used by the tests. |
+| `scripts/release-firefox.sh` | Signed Firefox release. |
+
+The content script handles all page DOM work. It talks to the background over a `runtime.Port` named `ala-run`. The background fetches repo data in batches using the GitHub GraphQL API.
+
+## Project documentation
+
+This project is built with the [BMad Method](https://docs.bmad-method.org/). The planning record for the first epic lives in [`_bmad-output/epic-ala/`](_bmad-output/epic-ala/):
+
+- [Epic and requirements](_bmad-output/epic-ala/epic-ala.md)
+- [Product requirements](_bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md)
+- [Technical design](_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md)
+- [UX design](_bmad-output/epic-ala/ux-epic-ala/ux-epic-ala.md)
+- [Retrospective](_bmad-output/epic-ala/epic-ala-retrospective.md)
+
+## Non-goals
+
+Caching previous scans, store publication, analysis of non-GitHub links, and telemetry are out of scope for now.
