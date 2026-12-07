@@ -156,6 +156,20 @@ describe('triage', () => {
     expect(pills[0]!.textContent).toContain('Contributors: 7');
   });
 
+  it('REQ-04/REQ-14: star counts and thresholds re-render live without a new run', () => {
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT } });
+    emit({ type: 'results', items: [signals('foo/bar')] });
+    const stars = () => document.querySelector('.ala-popularity .ala-pill-label')!.textContent;
+    const before = document.querySelectorAll('[data-ala="ok"]').length;
+    expect(stars()).toBe('★');
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { ...DEFAULT, showStarCounts: true } } }, 'local'));
+    expect(stars()).toBe('★ (5)');
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { ...DEFAULT, showStarCounts: true, popularity: { thresholds: [1, 1000, 10000, 50000] } } } }, 'local'));
+    expect(stars()).toBe('★★ (5)');
+    expect(document.querySelectorAll('[data-ala="ok"]')).toHaveLength(before);
+  });
+
   it('REQ-18: unknown pill gives the reason; not-analyzed explains', () => {
     runOnPage(document, loc);
     emit({ type: 'results', items: [{ key: 'foo/bar', status: 'unknown', reason: 'not-found' }] });

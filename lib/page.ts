@@ -13,6 +13,7 @@ let running = false;
 const runListeners = new Set<(running: boolean) => void>();
 let deadDisplay: Settings['deadDisplay'] = 'normal';
 let deadEntries: HTMLElement[] = [];
+let onSettingsChange: ((next: Partial<Settings>) => void) | null = null;
 
 const hasNestedEntry = (li: Element) => li.querySelector('li') != null;
 let watching = false;
@@ -191,15 +192,19 @@ function watchSettings() {
   (browser.storage as any)?.onChanged?.addListener((changes: any, area: string) => {
     if (area !== 'local') return;
     const next = changes?.[SETTINGS_KEY]?.newValue as Partial<Settings> | undefined;
-    if (!next?.deadDisplay) return;
-    deadDisplay = next.deadDisplay;
-    applyDead();
+    if (!next) return;
+    if (next.deadDisplay) {
+      deadDisplay = next.deadDisplay;
+      applyDead();
+    }
+    onSettingsChange?.(next);
   });
 }
 
 export function runOnPage(doc: Document = document, loc: Location = location): void {
   if (running) return;
   clearMarks(doc);
+  onSettingsChange = null;
   watchSettings();
   ensureStyle(doc);
   const scope = findScope(doc, loc);
@@ -246,7 +251,12 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
     return cache.get(key)!;
   };
 
+  const results = new Map<string, RepoResult>();
+  let resultMarkers: HTMLElement[] = [];
+  let lastEnd: Extract<ServerMessage, { type: 'end' }> | null = null;
+
   const apply = (r: RepoResult) => {
+    results.set(r.key, r);
     for (const a of byRepo.get(r.key) ?? []) {
       const marker = el(doc, 'span', 'unknown', 'ala-marker');
       let health: Verdict['health'] = 'unknown';
@@ -276,6 +286,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       }
       counts[health]++;
       a.after(marker);
+      resultMarkers.push(marker);
       if (health === 'dead') {
         const li = a.closest('li');
         if (li && linksPerLi.get(li) === 1 && !hasNestedEntry(li)) deadEntries.push(li);
@@ -287,6 +298,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   };
 
   const showDone = (m: Extract<ServerMessage, { type: 'end' }>) => {
+    lastEnd = m;
     const secs = `${(m.durationMs / 1000).toFixed(1)} s`;
     const analyzed = counts.healthy + counts.aging + counts.dead + counts.unknown;
     bar.textContent = '';
@@ -303,6 +315,17 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       bar.append(el(doc, 'span', 'warning', 'ala-warning',
         'GitHub rate limit reached. Repos not fetched yet are marked Unknown. Run again later.'));
     }
+  };
+
+  onSettingsChange = (next) => {
+    if (!results.size) return;
+    settings = { ...settings, ...next, pat: null };
+    resultMarkers.forEach((m) => m.remove());
+    resultMarkers = [];
+    deadEntries = [];
+    counts.healthy = counts.aging = counts.dead = counts.unknown = 0;
+    results.forEach(apply);
+    if (lastEnd) showDone(lastEnd);
   };
 
   port.onMessage.addListener((m: ServerMessage) => {
