@@ -3,7 +3,7 @@ title: 'Triage the results'
 type: feature
 ticket: 'story-triage-the-results'
 created: '2026-12-05'
-status: built
+status: done
 baseline_revision: 'b08f8986c6c042c012bdeb82b3a941bab76f3dde'
 route: full
 route_source: auto

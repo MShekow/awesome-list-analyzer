@@ -7,6 +7,7 @@ sources: [README.md, _bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md]
 companions: [_bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md, _bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md]
 after: []
 refined: true
+status: done
 risk: high
 ---
 

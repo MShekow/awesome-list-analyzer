@@ -3,7 +3,7 @@ title: 'Tune the verdict'
 type: feature
 ticket: 'story-tune-the-verdict'
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: '975fe0521400bc86e3877f7cd20241e5a02a24d0'
 route: full
 route_source: auto

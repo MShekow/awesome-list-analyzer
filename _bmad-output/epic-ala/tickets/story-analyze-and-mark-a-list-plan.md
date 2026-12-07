@@ -3,7 +3,7 @@ title: 'Analyze and mark a list'
 type: feature
 ticket: 'story-analyze-and-mark-a-list'
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: '9acfd0756ccc7fb49ef5c1dcd08fe88300321fab'
 route: full
 route_source: auto
