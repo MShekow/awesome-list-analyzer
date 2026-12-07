@@ -14,8 +14,9 @@ On an awesome-list page you click **Analyze**. The extension then marks every Gi
 - **Popularity marker**: one to five stars by repo stars (defaults: ★ under 100, ★★ 100–999, ★★★ 1,000–9,999, ★★★★ 10,000–49,999, ★★★★★ 50,000+). Optionally shows the star count, for example "★★★ (3k)".
 - **Hover card** with all signals: last commit, stars, open issues and PRs, latest release, and contributor count.
 - **Summary bar** with counts per class and the run duration.
-- **Dead-entry display**: show dead entries as normal, dimmed, or hidden. Hidden entries stay in the page DOM.
-- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, and dead-entry display. Changes to these settings update already-analyzed pages immediately, with no new run.
+- **Entry hiding**: for health (from Aging or Dead), popularity (up to ★ to ★★★★), and links that were not analyzed, choose show, dim, or hide. The strongest rule wins, changes apply to open pages at once, and hidden entries stay in the page DOM.
+- **Status bar**: a Settings link in the page's status bar opens this page.
+- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, and entry hiding. Changes to these settings update already-analyzed pages immediately, with no new run.
 - **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repo pages.
 
 On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed". Re-running replaces the previous markers.

@@ -21,13 +21,21 @@ export type Verdict = {
   popularity: 1 | 2 | 3 | 4 | 5 | null;
 };
 
+export type HideMode = 'show' | 'dim' | 'hide';
+
+export type Hiding = {
+  health: { mode: HideMode; from: 'aging' | 'dead' };
+  popularity: { mode: HideMode; upTo: 1 | 2 | 3 | 4 };
+  notAnalyzed: { mode: HideMode };
+};
+
 export type Settings = {
   version: 1;
   pat: string | null;
   health: { healthyMaxDays: number; agingMaxDays: number };
   popularity: { thresholds: [number, number, number, number] };
   showStarCounts: boolean;
-  deadDisplay: 'normal' | 'dimmed' | 'hidden';
+  hiding: Hiding;
 };
 
 export const SETTINGS_KEY = 'ala:settings';
@@ -39,7 +47,11 @@ export const DEFAULT_SETTINGS: Settings = {
   health: { healthyMaxDays: 89, agingMaxDays: 270 },
   popularity: { thresholds: [100, 1000, 10000, 50000] },
   showStarCounts: false,
-  deadDisplay: 'normal',
+  hiding: {
+    health: { mode: 'show', from: 'aging' },
+    popularity: { mode: 'show', upTo: 1 },
+    notAnalyzed: { mode: 'show' },
+  },
 };
 
 export type ClientMessage = { type: 'start'; repos: string[] };

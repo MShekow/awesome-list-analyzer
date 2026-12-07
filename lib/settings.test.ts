@@ -39,14 +39,14 @@ describe('settings', () => {
     expect(h.localSet).toHaveBeenCalled();
     expect(h.sync).not.toHaveBeenCalled();
   });
-  it('stale stored shape falls back to default health and popularity', async () => {
+  it('stale stored shape falls back to default health, popularity and hiding', async () => {
     h.store['ala:settings'] = {
       version: 1, pat: 'x', health: { healthyMaxMonths: 3, agingMaxMonths: 9 },
-      popularity: { knownMinStars: 100, popularMinStars: 1001 }, deadDisplay: 'dimmed',
+      popularity: { knownMinStars: 100, popularMinStars: 1001 }, hiding: { health: 'bad' },
     };
     const s = await readSettings();
     expect(s.health).toEqual(DEFAULT_SETTINGS.health);
     expect(s.popularity).toEqual(DEFAULT_SETTINGS.popularity);
-    expect(s.deadDisplay).toBe('dimmed');
+    expect(s.hiding).toEqual(DEFAULT_SETTINGS.hiding);
   });
 });

@@ -1,12 +1,18 @@
 import './style.css';
 import { browser } from 'wxt/browser';
 import { readSettings, writeSettings } from '../../lib/settings';
+import type { HideMode } from '../../lib/messages';
 import { HEALTH_LABELS, STAR_LABELS, validateTuning } from '../../lib/validate';
 
 const input = document.getElementById('pat') as HTMLInputElement;
 const status = document.getElementById('status') as HTMLElement;
 
-const dead = document.getElementById('dead-display') as HTMLSelectElement;
+const sel = (id: string) => document.getElementById(id) as HTMLSelectElement;
+const hideHealthMode = sel('hide-health-mode');
+const hideHealthLevel = sel('hide-health-level');
+const hidePopMode = sel('hide-pop-mode');
+const hidePopLevel = sel('hide-pop-level');
+const hideNaMode = sel('hide-na-mode');
 
 const HEALTH_ROWS = ['Healthy', 'Aging', 'Dead'];
 const STAR_ROWS = ['★', '★★', '★★★', '★★★★', '★★★★★'];
@@ -69,9 +75,19 @@ const labelToInput: Record<string, HTMLInputElement> = {};
 [...HEALTH_LABELS, ...STAR_LABELS].forEach((l, i) => (labelToInput[l] = allInputs[i]!));
 const tuningStatus = document.getElementById('tuning-status') as HTMLElement;
 
+function syncLevels() {
+  hideHealthLevel.disabled = hideHealthMode.value === 'show';
+  hidePopLevel.disabled = hidePopMode.value === 'show';
+}
+
 readSettings().then((s) => {
   input.value = s.pat ?? '';
-  dead.value = s.deadDisplay;
+  hideHealthMode.value = s.hiding.health.mode;
+  hideHealthLevel.value = s.hiding.health.from;
+  hidePopMode.value = s.hiding.popularity.mode;
+  hidePopLevel.value = String(s.hiding.popularity.upTo);
+  hideNaMode.value = s.hiding.notAnalyzed.mode;
+  syncLevels();
   healthBand.inputs[0]!.value = String(s.health.healthyMaxDays);
   healthBand.inputs[1]!.value = String(s.health.agingMaxDays);
   starBand.inputs.forEach((inp, i) => (inp.value = String(s.popularity.thresholds[i]! - 1)));
@@ -111,9 +127,18 @@ showCounts.addEventListener('change', () => {
   writeSettings({ showStarCounts: showCounts.checked });
 });
 
-dead.addEventListener('change', () => {
-  writeSettings({ deadDisplay: dead.value as 'normal' | 'dimmed' | 'hidden' });
-});
+const saveHiding = () => {
+  syncLevels();
+  writeSettings({
+    hiding: {
+      health: { mode: hideHealthMode.value as HideMode, from: hideHealthLevel.value as 'aging' | 'dead' },
+      popularity: { mode: hidePopMode.value as HideMode, upTo: Number(hidePopLevel.value) as 1 | 2 | 3 | 4 },
+      notAnalyzed: { mode: hideNaMode.value as HideMode },
+    },
+  });
+};
+[hideHealthMode, hideHealthLevel, hidePopMode, hidePopLevel, hideNaMode].forEach((e) =>
+  e.addEventListener('change', saveHiding));
 
 document.getElementById('save')!.addEventListener('click', async () => {
   const pat = input.value.trim();

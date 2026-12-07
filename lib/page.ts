@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { classify } from './classify';
+import { entryMode, normalizeHiding } from './hiding';
 import { formatStars, levelRangeText } from './format';
 import { extractLinks, findScope, repoKey } from './extract';
 import {
@@ -11,8 +12,10 @@ import {
 const MARK = 'data-ala';
 let running = false;
 const runListeners = new Set<(running: boolean) => void>();
-let deadDisplay: Settings['deadDisplay'] = 'normal';
-let deadEntries: HTMLElement[] = [];
+type Entry = { targets: HTMLElement[]; verdict: Verdict };
+let hiding: Settings['hiding'] = DEFAULT_SETTINGS.hiding;
+let repoEntries: Entry[] = [];
+let naEntries: Entry[] = [];
 let onSettingsChange: ((next: Partial<Settings>) => void) | null = null;
 
 const hasNestedEntry = (li: Element) => li.querySelector('li') != null;
@@ -49,7 +52,8 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-card-row{display:block}
 .ala-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 16px;padding:8px 12px;border:1px solid var(--ala-border);border-left:4px solid var(--ala-accent);border-radius:6px;background:var(--ala-surface);font-size:14px;line-height:1.5}
 .ala-bar-title{font-weight:600;margin-right:4px}
-.ala-bar-duration{margin-left:auto;color:var(--ala-muted)}
+.ala-bar-duration{color:var(--ala-muted)}
+.ala-bar-settings{margin-left:auto}
 .ala-bar .ala-pill{margin:0}
 .ala-bar a{color:var(--ala-accent)}
 .ala-warning{display:block;width:100%;color:var(--ala-aging-fg);background:var(--ala-aging-bg);padding:2px 6px;border-radius:4px}
@@ -61,16 +65,16 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-button{font-family:inherit;font-size:14px;line-height:20px;padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
 .ala-button:disabled{opacity:.7;cursor:default}
 .ala-button:focus-visible{outline:2px solid var(--ala-accent,#5b3df5);outline-offset:2px}
-.ala-dead-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
-.ala-dead-dimmed a:not(.ala-pill),a.ala-dead-dimmed{opacity:.45}
-.ala-dead-dimmed .ala-pill-label{opacity:.45}
-.ala-dead-dimmed .ala-healthy{background:color-mix(in srgb,var(--ala-healthy-bg) 45%,transparent)}
-.ala-dead-dimmed .ala-aging{background:color-mix(in srgb,var(--ala-aging-bg) 45%,transparent)}
-.ala-dead-dimmed .ala-dead{background:color-mix(in srgb,var(--ala-dead-bg) 45%,transparent)}
-.ala-dead-dimmed .ala-unknown{background:color-mix(in srgb,var(--ala-unknown-bg) 45%,transparent)}
-.ala-dead-dimmed .ala-popularity{background:color-mix(in srgb,var(--ala-pop-bg) 45%,transparent)}
-.ala-dead-dimmed .ala-not-analyzed{border-color:color-mix(in srgb,var(--ala-border) 45%,transparent)}
-.ala-dead-hidden{display:none!important}
+.ala-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
+.ala-dimmed a:not(.ala-pill),a.ala-dimmed{opacity:.45}
+.ala-dimmed .ala-pill-label{opacity:.45}
+.ala-dimmed .ala-healthy{background:color-mix(in srgb,var(--ala-healthy-bg) 45%,transparent)}
+.ala-dimmed .ala-aging{background:color-mix(in srgb,var(--ala-aging-bg) 45%,transparent)}
+.ala-dimmed .ala-dead{background:color-mix(in srgb,var(--ala-dead-bg) 45%,transparent)}
+.ala-dimmed .ala-unknown{background:color-mix(in srgb,var(--ala-unknown-bg) 45%,transparent)}
+.ala-dimmed .ala-popularity{background:color-mix(in srgb,var(--ala-pop-bg) 45%,transparent)}
+.ala-dimmed .ala-not-analyzed{border-color:color-mix(in srgb,var(--ala-border) 45%,transparent)}
+.ala-hidden{display:none!important}
 `;
 
 const cache = new Map<string, Promise<number | null>>();
@@ -81,7 +85,8 @@ function clearMarks(doc: Document) {
     if (n.getAttribute(MARK) === 'button' || n.getAttribute(MARK) === 'tip') return;
     [...n.classList].forEach((c) => c.startsWith('ala-') && n.classList.remove(c));
   });
-  deadEntries = [];
+  repoEntries = [];
+  naEntries = [];
 }
 
 export function ensureStyle(doc: Document) {
@@ -156,12 +161,40 @@ function addSignals(
   p.addEventListener('focus', load);
 }
 
-function applyDead() {
-  for (const e of deadEntries) {
-    e.classList.remove('ala-dead-dimmed', 'ala-dead-hidden');
-    if (deadDisplay === 'dimmed') e.classList.add('ala-dead-dimmed');
-    else if (deadDisplay === 'hidden') e.classList.add('ala-dead-hidden');
+function applyHiding() {
+  for (const { targets, verdict } of [...naEntries, ...repoEntries]) {
+    const mode = entryMode(verdict, hiding);
+    for (const t of targets) {
+      t.classList.remove('ala-dimmed', 'ala-hidden');
+      if (mode === 'dim') t.classList.add('ala-dimmed');
+      else if (mode === 'hide') t.classList.add('ala-hidden');
+    }
   }
+}
+
+function settingsLink(doc: Document): HTMLElement {
+  const a = doc.createElement('a');
+  a.href = '#';
+  a.className = 'ala-bar-settings';
+  a.setAttribute(MARK, 'settings-link');
+  a.textContent = 'Settings';
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    browser.runtime.sendMessage({ type: 'open-settings' });
+  });
+  return a;
+}
+
+function setBar(bar: HTMLElement, text: string) {
+  bar.textContent = `${text} `;
+  bar.append(settingsLink(bar.ownerDocument));
+}
+
+function entryTargets(a: HTMLElement, marker: HTMLElement, linksPerLi: Map<Element, number>): HTMLElement[] {
+  const li = a.closest('li');
+  if (li && linksPerLi.get(li) === 1 && !hasNestedEntry(li)) return [li];
+  if (li) return [a, marker];
+  return [(a.parentElement ?? a) as HTMLElement];
 }
 
 function showBar(scope: ParentNode, doc: Document): HTMLElement {
@@ -193,9 +226,9 @@ function watchSettings() {
     if (area !== 'local') return;
     const next = changes?.[SETTINGS_KEY]?.newValue as Partial<Settings> | undefined;
     if (!next) return;
-    if (next.deadDisplay) {
-      deadDisplay = next.deadDisplay;
-      applyDead();
+    if (next.hiding) {
+      hiding = normalizeHiding(next.hiding);
+      applyHiding();
     }
     onSettingsChange?.(next);
   });
@@ -213,31 +246,37 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   const byRepo = new Map<string, HTMLAnchorElement[]>();
   const linksPerLi = new Map<Element, number>();
   const counts = { healthy: 0, aging: 0, dead: 0, unknown: 0, notAnalyzed: 0 };
+  for (const { el: a } of links) {
+    const li = a.closest('li');
+    if (li) linksPerLi.set(li, (linksPerLi.get(li) ?? 0) + 1);
+  }
   for (const { el: a, repo } of links) {
     if (!repo) {
       const m = el(doc, 'span', 'not-analyzed', 'ala-marker');
       m.append(pill(doc, 'ala-not-analyzed', '⊘', 'not analyzed', 'This link does not point to a GitHub repo, so it was skipped.'));
       a.after(m);
       counts.notAnalyzed++;
+      naEntries.push({ targets: entryTargets(a, m, linksPerLi), verdict: { health: 'unknown', popularity: null } });
     } else {
       const k = repoKey(repo);
       byRepo.set(k, [...(byRepo.get(k) ?? []), a]);
-      const li = a.closest('li');
-      if (li) linksPerLi.set(li, (linksPerLi.get(li) ?? 0) + 1);
     }
   }
   if (!byRepo.size) {
-    bar.textContent = 'No GitHub repos found';
+    setBar(bar, 'No GitHub repos found');
+    hiding = DEFAULT_SETTINGS.hiding;
+    applyHiding();
     return;
   }
 
   setRunning(true);
-  deadDisplay = DEFAULT_SETTINGS.deadDisplay;
+  hiding = DEFAULT_SETTINGS.hiding;
+  applyHiding();
   const now = new Date();
   let settings: Settings = DEFAULT_SETTINGS;
   const port = browser.runtime.connect({ name: PORT_NAME });
   const finish = () => { setRunning(false); port.disconnect(); };
-  bar.textContent = `0 / ${byRepo.size} repos`;
+  setBar(bar, `0 / ${byRepo.size} repos`);
 
   const contributors = (key: string) => {
     if (!cache.has(key)) {
@@ -260,9 +299,11 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
     for (const a of byRepo.get(r.key) ?? []) {
       const marker = el(doc, 'span', 'unknown', 'ala-marker');
       let health: Verdict['health'] = 'unknown';
+      let popularity: Verdict['popularity'] = null;
       if (r.status === 'ok') {
         const v = classify(r.signals, settings, now);
         health = v.health;
+        popularity = v.popularity;
         const hp = pill(
           doc, `ala-${health}`, { healthy: '✓', aging: '◐', dead: '✕', unknown: '?' }[health],
           health === 'unknown' ? 'Unknown' : health[0]!.toUpperCase() + health.slice(1),
@@ -287,14 +328,12 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       counts[health]++;
       a.after(marker);
       resultMarkers.push(marker);
-      if (health === 'dead') {
-        const li = a.closest('li');
-        if (li && linksPerLi.get(li) === 1 && !hasNestedEntry(li)) deadEntries.push(li);
-        else if (li) deadEntries.push(a, marker);
-        else deadEntries.push((a.parentElement ?? a) as HTMLElement);
-      }
+      repoEntries.push({
+        targets: entryTargets(a, marker, linksPerLi),
+        verdict: { health, popularity },
+      });
     }
-    applyDead();
+    applyHiding();
   };
 
   const showDone = (m: Extract<ServerMessage, { type: 'end' }>) => {
@@ -315,14 +354,15 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       bar.append(el(doc, 'span', 'warning', 'ala-warning',
         'GitHub rate limit reached. Repos not fetched yet are marked Unknown. Run again later.'));
     }
+    bar.append(settingsLink(doc));
   };
 
   onSettingsChange = (next) => {
     if (!results.size) return;
-    settings = { ...settings, ...next, pat: null };
+    settings = { ...settings, ...next, hiding, pat: null };
     resultMarkers.forEach((m) => m.remove());
     resultMarkers = [];
-    deadEntries = [];
+    repoEntries = [];
     counts.healthy = counts.aging = counts.dead = counts.unknown = 0;
     results.forEach(apply);
     if (lastEnd) showDone(lastEnd);
@@ -332,9 +372,10 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
     switch (m.type) {
       case 'settings':
         settings = { ...DEFAULT_SETTINGS, ...m.settings, pat: null };
-        deadDisplay = settings.deadDisplay;
+        settings.hiding = hiding = normalizeHiding(settings.hiding);
+        applyHiding();
         break;
-      case 'progress': bar.textContent = `${m.done} / ${m.total} repos`; break;
+      case 'progress': setBar(bar, `${m.done} / ${m.total} repos`); break;
       case 'results': m.items.forEach(apply); break;
       case 'end': showDone(m); finish(); break;
       case 'error':

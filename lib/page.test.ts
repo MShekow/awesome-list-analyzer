@@ -46,9 +46,11 @@ const signals = (resolved: string) => ({
     openIssues: 0, openPRs: 0, latestRelease: null,
   },
 });
-const DEFAULT = { version: 1, health: { healthyMaxDays: 89, agingMaxDays: 270 }, popularity: { thresholds: [100, 1000, 10000, 50000] }, showStarCounts: false, deadDisplay: 'normal' };
+const HIDING0 = { health: { mode: 'show', from: 'aging' }, popularity: { mode: 'show', upTo: 1 }, notAnalyzed: { mode: 'show' } };
+const hid = (o: any) => ({ ...HIDING0, ...o });
+const DEFAULT = { version: 1, health: { healthyMaxDays: 89, agingMaxDays: 270 }, popularity: { thresholds: [100, 1000, 10000, 50000] }, showStarCounts: false, hiding: HIDING0 };
 const emit = (m: any) => h.onMessage.forEach((l) => l(m));
-const originals = () => [...document.querySelectorAll('a')].map((a) => a.outerHTML);
+const originals = () => [...document.querySelectorAll('a:not([data-ala])')].map((a) => a.outerHTML);
 
 beforeEach(() => {
   document.documentElement.innerHTML = html;
@@ -105,7 +107,8 @@ describe('runOnPage', () => {
   it('REQ-09: progress shows "<done> / <total>"', () => {
     runOnPage(document, loc);
     emit({ type: 'progress', done: 0, total: 1 });
-    expect(document.querySelector('[data-ala="status"]')?.textContent).toBe('0 / 1 repos');
+    expect(document.querySelector('[data-ala="status"]')?.textContent).toContain('0 / 1 repos');
+    expect(document.querySelector('[data-ala="settings-link"]')?.textContent).toBe('Settings');
   });
 });
 
@@ -143,7 +146,7 @@ describe('triage', () => {
   it('REQ-18: pills show icon and word, meaning from snapshot; one contributors request', async () => {
     h.sendMessage.mockClear();
     runOnPage(document, loc);
-    emit({ type: 'settings', settings: { ...{ version: 1, health: { healthyMaxDays: 60, agingMaxDays: 150 }, popularity: { thresholds: [10, 50, 100, 500] }, showStarCounts: false, deadDisplay: 'normal' } } });
+    emit({ type: 'settings', settings: { ...{ version: 1, health: { healthyMaxDays: 60, agingMaxDays: 150 }, popularity: { thresholds: [10, 50, 100, 500] }, showStarCounts: false, hiding: HIDING0 } } });
     emit({ type: 'results', items: [signals('foo/bar')] });
     const pills = [...document.querySelectorAll<HTMLElement>('[data-ala="pill"]')];
     expect(pills[0]!.textContent).toContain('✓ Healthy');
@@ -178,16 +181,42 @@ describe('triage', () => {
     expect(document.querySelector('[data-ala="not-analyzed"]')?.textContent).toContain('not point to a GitHub repo');
   });
 
-  it('REQ-20/INV-3: display modes apply live, DOM keeps entries, unknown untouched', () => {
+  it('REQ-17/23/INV-3: hiding applies live, DOM keeps entries', () => {
     const before = document.querySelectorAll('li').length;
     runOnPage(document, loc);
     emit({ type: 'results', items: [deadSignals('foo/bar')] });
-    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { deadDisplay: 'hidden' } } }, 'local'));
-    expect(document.querySelectorAll('li.ala-dead-hidden')).toHaveLength(3);
+    const change = (hiding: any) => h.changed.forEach((l) => l({ 'ala:settings': { newValue: { hiding } } }, 'local'));
+    change(hid({ health: { mode: 'hide', from: 'dead' } }));
+    expect(document.querySelectorAll('li.ala-hidden')).toHaveLength(3);
     expect(document.querySelectorAll('li')).toHaveLength(before);
-    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { deadDisplay: 'dimmed' } } }, 'local'));
-    expect(document.querySelectorAll('li.ala-dead-dimmed')).toHaveLength(3);
-    expect(document.querySelectorAll('li.ala-dead-hidden')).toHaveLength(0);
+    change(hid({ health: { mode: 'dim', from: 'dead' } }));
+    expect(document.querySelectorAll('li.ala-dimmed')).toHaveLength(3);
+    expect(document.querySelectorAll('li.ala-hidden')).toHaveLength(0);
+    change(hid({ popularity: { mode: 'hide', upTo: 3 } }));
+    expect(document.querySelectorAll('li.ala-hidden')).toHaveLength(3);
+    expect(h.sent).toHaveLength(1);
+  });
+
+  it('REQ-24: Settings link in progress, done, and no-repos states sends open-settings', () => {
+    runOnPage(document, loc);
+    const click = () => {
+      h.sendMessage.mockClear();
+      document.querySelector<HTMLElement>('[data-ala="settings-link"]')!.click();
+      expect(h.sendMessage).toHaveBeenCalledWith({ type: 'open-settings' });
+    };
+    click();
+    emit({ type: 'end', durationMs: 1, rateLimited: false });
+    click();
+    document.body.innerHTML = '<a href="https://example.com">x</a>';
+    runOnPage(document, loc);
+    click();
+  });
+
+  it('REQ-20: not-analyzed links hide before results arrive', () => {
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT } });
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { hiding: hid({ notAnalyzed: { mode: 'hide' } }) } } }, 'local'));
+    expect(document.querySelectorAll('.ala-hidden').length).toBeGreaterThan(0);
   });
 
   it('nested and multi-link entries only affect the dead link, not live ones', () => {
@@ -198,9 +227,9 @@ describe('triage', () => {
       <li id="plain"><a href="https://github.com/dead/plain">d</a></li>
     </ul></article>`;
     runOnPage(document, loc);
-    emit({ type: 'settings', settings: { ...DEFAULT, deadDisplay: 'hidden' } });
+    emit({ type: 'settings', settings: { ...DEFAULT, hiding: hid({ health: { mode: 'hide', from: 'dead' } }) } });
     emit({ type: 'results', items: [deadSignals('dead/parent'), signals('live/child'), deadSignals('dead/one'), signals('live/two'), deadSignals('dead/plain')] });
-    const hidden = (sel: string) => document.querySelector(sel)!.closest('.ala-dead-hidden') != null;
+    const hidden = (sel: string) => document.querySelector(sel)!.closest('.ala-hidden') != null;
     expect(hidden('#plain')).toBe(true);
     expect(hidden('#child')).toBe(false);
     expect(hidden('#parent')).toBe(false);
@@ -211,11 +240,11 @@ describe('triage', () => {
     expect(hidden('a[href$="live/two"]')).toBe(false);
   });
 
-  it('unknown entries are never dimmed or hidden', () => {
+  it('unknown entries follow the not-analyzed rule only', () => {
     runOnPage(document, loc);
-    emit({ type: 'settings', settings: { ...DEFAULT, deadDisplay: 'hidden' } });
+    emit({ type: 'settings', settings: { ...DEFAULT, hiding: hid({ health: { mode: 'hide', from: 'dead' } }) } });
     emit({ type: 'results', items: [{ key: 'foo/bar', status: 'unknown', reason: 'network' }] });
-    expect(document.querySelectorAll('[class*="ala-dead"]')).toHaveLength(0);
+    expect(document.querySelectorAll('.ala-hidden, .ala-dimmed')).toHaveLength(0);
   });
 
   it('REQ-01: button goes into the current GitHub readme header slot', () => {
@@ -245,7 +274,7 @@ describe('triage', () => {
   it('REQ-28: a mid-run settings change keeps the active snapshot; the next run uses the new values', () => {
     const snap = (healthy: number, aging: number) => ({
       version: 1, health: { healthyMaxDays: healthy, agingMaxDays: aging },
-      popularity: { thresholds: [100, 1000, 10000, 50000] }, showStarCounts: false, deadDisplay: 'normal',
+      popularity: { thresholds: [100, 1000, 10000, 50000] }, showStarCounts: false, hiding: HIDING0,
     });
     const pill = () => document.querySelector<HTMLElement>('[data-ala="pill"]')!.textContent!;
     const old = signals('foo/bar');

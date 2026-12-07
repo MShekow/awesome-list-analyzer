@@ -27,15 +27,42 @@
       </section>
 
       <section class="card">
-        <h2>Dead entries</h2>
-        <p class="hint">How entries of dead projects look on the page.</p>
-        <label class="field">Display
-          <select id="dead-display">
-            <option value="normal">Show normally</option>
-            <option value="dimmed">Dim</option>
-            <option value="hidden">Hide</option>
+        <h2>Entry hiding</h2>
+        <p class="hint">Choose which entries to dim or hide on the page. If rules disagree, the strongest one wins.</p>
+        <div class="rule">
+          <span class="rule-name">Health</span>
+          <select id="hide-health-mode" aria-label="Health display">
+            <option value="show">Show</option>
+            <option value="dim">Dim</option>
+            <option value="hide">Hide</option>
           </select>
-        </label>
+          <select id="hide-health-level" aria-label="Health level">
+            <option value="aging">from Aging</option>
+            <option value="dead">from Dead</option>
+          </select>
+        </div>
+        <div class="rule">
+          <span class="rule-name">Popularity</span>
+          <select id="hide-pop-mode" aria-label="Popularity display">
+            <option value="show">Show</option>
+            <option value="dim">Dim</option>
+            <option value="hide">Hide</option>
+          </select>
+          <select id="hide-pop-level" aria-label="Popularity level">
+            <option value="1">up to ★</option>
+            <option value="2">up to ★★</option>
+            <option value="3">up to ★★★</option>
+            <option value="4">up to ★★★★</option>
+          </select>
+        </div>
+        <div class="rule">
+          <span class="rule-name">Not analyzed</span>
+          <select id="hide-na-mode" aria-label="Not analyzed display">
+            <option value="show">Show</option>
+            <option value="dim">Dim</option>
+            <option value="hide">Hide</option>
+          </select>
+        </div>
       </section>
 
       <section class="card">

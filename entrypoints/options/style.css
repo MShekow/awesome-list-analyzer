@@ -107,3 +107,5 @@ button.primary:hover { background: #4a2fc4; }
 .check { display: block; margin-top: 12px; }
 .check { display: flex; align-items: center; gap: 8px; margin: 14px 0; font-weight: 500; }
 .check input { width: auto; margin: 0; padding: 0; }
+.rule { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.rule .rule-name { width: 110px; font-weight: 500; }

@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { normalizeHiding } from './hiding';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, type Settings } from './messages';
 
 export async function readSettings(): Promise<Settings> {
@@ -8,6 +9,7 @@ export async function readSettings(): Promise<Settings> {
   const t = merged.popularity as Partial<Settings['popularity']> | undefined;
   if (typeof h?.healthyMaxDays !== 'number' || typeof h?.agingMaxDays !== 'number') merged.health = DEFAULT_SETTINGS.health;
   if (!Array.isArray(t?.thresholds) || t.thresholds.length !== 4) merged.popularity = DEFAULT_SETTINGS.popularity;
+  merged.hiding = normalizeHiding(merged.hiding);
   return merged;
 }
 
