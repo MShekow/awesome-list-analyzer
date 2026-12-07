@@ -9,6 +9,7 @@
     "build": "wxt build -b firefox --mv3 && wxt build -b chrome",
     "release:firefox": "bash scripts/release-firefox.sh",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {

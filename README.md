@@ -47,6 +47,7 @@ Create a [personal access token](https://github.com/settings/tokens). The extens
 | `pnpm dev:firefox` | Same, for Firefox (Manifest V3). |
 | `pnpm build` | Production build for Firefox and Chrome into `.output/`. |
 | `pnpm test` | Run the unit tests (Vitest, with happy-dom). |
+| `pnpm typecheck` | Typecheck the project with `tsc --noEmit`. |
 
 ### Load a build manually
 
