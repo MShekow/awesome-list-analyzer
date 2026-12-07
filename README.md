@@ -85,13 +85,13 @@ The content script handles all page DOM work. It talks to the background over a 
 
 ## Project documentation
 
-This project is built with the [BMad Method](https://docs.bmad-method.org/). The planning record for the first epic lives in [`_bmad-output/epic-ala/`](_bmad-output/epic-ala/):
+This project is built with the [BMad Method](https://docs.bmad-method.org/). The planning record for the first epic lives in [`_bmad-output/.archive/epic-ala/`](_bmad-output/.archive/epic-ala/):
 
-- [Epic and requirements](_bmad-output/epic-ala/epic-ala.md)
-- [Product requirements](_bmad-output/epic-ala/prd-epic-ala/prd-epic-ala.md)
-- [Technical design](_bmad-output/epic-ala/arch-epic-ala/arch-epic-ala.md)
-- [UX design](_bmad-output/epic-ala/ux-epic-ala/ux-epic-ala.md)
-- [Retrospective](_bmad-output/epic-ala/epic-ala-retrospective.md)
+- [Epic and requirements](_bmad-output/.archive/epic-ala/epic-ala.md)
+- [Product requirements](_bmad-output/.archive/epic-ala/prd-epic-ala/prd-epic-ala.md)
+- [Technical design](_bmad-output/.archive/epic-ala/arch-epic-ala/arch-epic-ala.md)
+- [UX design](_bmad-output/.archive/epic-ala/ux-epic-ala/ux-epic-ala.md)
+- [Retrospective](_bmad-output/.archive/epic-ala/epic-ala-retrospective.md)
 
 ## Non-goals
 
