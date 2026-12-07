@@ -3,7 +3,12 @@ import { DEFAULT_SETTINGS, SETTINGS_KEY, type Settings } from './messages';
 
 export async function readSettings(): Promise<Settings> {
   const stored = (await browser.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY] as Partial<Settings> | undefined;
-  return { ...DEFAULT_SETTINGS, ...stored };
+  const merged = { ...DEFAULT_SETTINGS, ...stored };
+  const h = merged.health as Partial<Settings['health']> | undefined;
+  const t = merged.popularity as Partial<Settings['popularity']> | undefined;
+  if (typeof h?.healthyMaxDays !== 'number' || typeof h?.agingMaxDays !== 'number') merged.health = DEFAULT_SETTINGS.health;
+  if (!Array.isArray(t?.thresholds) || t.thresholds.length !== 4) merged.popularity = DEFAULT_SETTINGS.popularity;
+  return merged;
 }
 
 export async function writeSettings(patch: Partial<Settings>): Promise<void> {

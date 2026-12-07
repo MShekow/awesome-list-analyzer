@@ -7,15 +7,15 @@ On an awesome-list page you click **Analyze**. The extension then marks every Gi
 ## Features
 
 - **Health marker** next to each repo link:
-  - **Healthy**: last commit within 3 months.
-  - **Aging**: last commit 3–9 months ago.
-  - **Dead**: archived, or last commit more than 9 months ago.
+  - **Healthy**: last commit within 89 days.
+  - **Aging**: last commit 90–270 days ago.
+  - **Dead**: archived, or last commit more than 270 days ago.
   - **Unknown**: the repo could not be fetched, for example because it was not found or the rate limit was hit.
-- **Popularity marker**: **niche** (under 100 stars), **known** (100–1,000), or **popular** (over 1,000).
+- **Popularity marker**: one to five stars by repo stars (defaults: ★ under 100, ★★ 100–999, ★★★ 1,000–9,999, ★★★★ 10,000–49,999, ★★★★★ 50,000+). Optionally shows the star count, for example "★★★ (3k)".
 - **Hover card** with all signals: last commit, stars, open issues and PRs, latest release, and contributor count.
 - **Summary bar** with counts per class and the run duration.
 - **Dead-entry display**: show dead entries as normal, dimmed, or hidden. Hidden entries stay in the page DOM.
-- **Settings**: your GitHub token, health thresholds, popularity bands, and dead-entry display.
+- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, and dead-entry display.
 - **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repo pages.
 
 On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed". Re-running replaces the previous markers.

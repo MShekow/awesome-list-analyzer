@@ -46,7 +46,7 @@ const signals = (resolved: string) => ({
     openIssues: 0, openPRs: 0, latestRelease: null,
   },
 });
-const DEFAULT = { version: 1, health: { healthyMaxMonths: 3, agingMaxMonths: 9 }, popularity: { knownMinStars: 100, popularMinStars: 1001 }, deadDisplay: 'normal' };
+const DEFAULT = { version: 1, health: { healthyMaxDays: 89, agingMaxDays: 270 }, popularity: { thresholds: [100, 1000, 10000, 50000] }, showStarCounts: false, deadDisplay: 'normal' };
 const emit = (m: any) => h.onMessage.forEach((l) => l(m));
 const originals = () => [...document.querySelectorAll('a')].map((a) => a.outerHTML);
 
@@ -143,12 +143,13 @@ describe('triage', () => {
   it('REQ-18: pills show icon and word, meaning from snapshot; one contributors request', async () => {
     h.sendMessage.mockClear();
     runOnPage(document, loc);
-    emit({ type: 'settings', settings: { ...{ version: 1, health: { healthyMaxMonths: 2, agingMaxMonths: 5 }, popularity: { knownMinStars: 10, popularMinStars: 50 }, deadDisplay: 'normal' } } });
+    emit({ type: 'settings', settings: { ...{ version: 1, health: { healthyMaxDays: 60, agingMaxDays: 150 }, popularity: { thresholds: [10, 50, 100, 500] }, showStarCounts: false, deadDisplay: 'normal' } } });
     emit({ type: 'results', items: [signals('foo/bar')] });
     const pills = [...document.querySelectorAll<HTMLElement>('[data-ala="pill"]')];
     expect(pills[0]!.textContent).toContain('✓ Healthy');
-    expect(pills[0]!.textContent).toContain('Last commit within 2 months.');
-    expect(pills[1]!.textContent).toContain('★ Niche');
+    expect(pills[0]!.textContent).toContain('Last commit within 60 days.');
+    expect(pills[1]!.querySelector('.ala-pill-label')!.textContent).toBe('★');
+    expect(pills[1]!.textContent).toContain('Fewer than 10 stars.');
     for (const p of pills) p.dispatchEvent(new Event('mouseenter'));
     await new Promise((r) => setTimeout(r, 0));
     expect(h.sendMessage.mock.calls.filter((c) => c[0].type === 'contributors')).toHaveLength(1);
@@ -229,27 +230,38 @@ describe('triage', () => {
 
   it('REQ-28: a mid-run settings change keeps the active snapshot; the next run uses the new values', () => {
     const snap = (healthy: number, aging: number) => ({
-      version: 1, health: { healthyMaxMonths: healthy, agingMaxMonths: aging },
-      popularity: { knownMinStars: 100, popularMinStars: 1001 }, deadDisplay: 'normal',
+      version: 1, health: { healthyMaxDays: healthy, agingMaxDays: aging },
+      popularity: { thresholds: [100, 1000, 10000, 50000] }, showStarCounts: false, deadDisplay: 'normal',
     });
     const pill = () => document.querySelector<HTMLElement>('[data-ala="pill"]')!.textContent!;
     const old = signals('foo/bar');
     old.signals.lastCommit = new Date(Date.now() - 60 * 86400_000).toISOString();
 
     runOnPage(document, loc);
-    emit({ type: 'settings', settings: snap(3, 9) });
-    h.store['ala:settings'] = snap(1, 2);
-    h.changed.forEach((l) => l({ 'ala:settings': { newValue: snap(1, 2) } }, 'local'));
+    emit({ type: 'settings', settings: snap(89, 270) });
+    h.store['ala:settings'] = snap(30, 90);
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: snap(30, 90) } }, 'local'));
     emit({ type: 'results', items: [old] });
     expect(pill()).toContain('✓ Healthy');
     emit({ type: 'end', durationMs: 0, rateLimited: false });
 
     h.onMessage.length = 0;
     runOnPage(document, loc);
-    emit({ type: 'settings', settings: snap(1, 2) });
+    emit({ type: 'settings', settings: snap(30, 90) });
     emit({ type: 'results', items: [old] });
     expect(pill()).not.toContain('✓ Healthy');
     expect(document.querySelector('[data-ala="pill"]')!.className).toContain('ala-aging');
+  });
+
+  it('REQ-04: star counts shown when enabled', () => {
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT, showStarCounts: true } });
+    const r = signals('foo/bar');
+    r.signals.stars = 3200;
+    emit({ type: 'results', items: [r] });
+    const pp = document.querySelectorAll<HTMLElement>('[data-ala="pill"]')[1]!;
+    expect(pp.querySelector('.ala-pill-label')!.textContent).toBe('★★★ (3k)');
+    expect(pp.textContent).toContain('1,000 to 9,999 stars.');
   });
 
   it('REQ-01: no README, no button', () => {

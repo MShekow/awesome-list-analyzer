@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { classify } from './classify';
+import { formatStars, levelRangeText } from './format';
 import { extractLinks, findScope, repoKey } from './extract';
 import {
   DEFAULT_SETTINGS, PORT_NAME, SETTINGS_KEY,
@@ -99,18 +100,11 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 const date = (iso: string | null) => (iso ? iso.slice(0, 10) : 'none');
 
 function healthMeaning(h: Verdict['health'], s: Settings): string {
-  const { healthyMaxMonths: a, agingMaxMonths: b } = s.health;
-  if (h === 'healthy') return `Last commit within ${a} months.`;
-  if (h === 'aging') return `Last commit ${a}–${b} months ago.`;
-  if (h === 'dead') return `Archived, or last commit over ${b} months ago.`;
+  const { healthyMaxDays: a, agingMaxDays: b } = s.health;
+  if (h === 'healthy') return `Last commit within ${a} days.`;
+  if (h === 'aging') return `Last commit ${a + 1}–${b} days ago.`;
+  if (h === 'dead') return `Archived, or last commit over ${b} days ago.`;
   return 'No commits found on the default branch.';
-}
-
-function popMeaning(p: NonNullable<Verdict['popularity']>, s: Settings): string {
-  const { knownMinStars: k, popularMinStars: pop } = s.popularity;
-  if (p === 'niche') return `Fewer than ${fmt(k)} stars.`;
-  if (p === 'known') return `${fmt(k)} to ${fmt(pop - 1)} stars.`;
-  return `More than ${fmt(pop - 1)} stars.`;
 }
 
 const REASONS: Record<string, string> = {
@@ -119,11 +113,11 @@ const REASONS: Record<string, string> = {
   network: 'GitHub could not be reached for this repo. Run again later.',
 };
 
-function pill(doc: Document, cls: string, icon: string, word: string, meaning: string): HTMLElement {
+function pill(doc: Document, cls: string, icon: string, word: string, meaning: string, label?: string): HTMLElement {
   const p = el(doc, 'span', 'pill', `ala-pill ${cls}`);
   p.tabIndex = 0;
-  p.setAttribute('aria-label', `${word}. ${meaning}`);
-  p.append(el(doc, 'span', 'pill-label', 'ala-pill-label', `${icon} ${word}`));
+  p.setAttribute('aria-label', `${label ?? word}. ${meaning}`);
+  p.append(el(doc, 'span', 'pill-label', 'ala-pill-label', label ?? `${icon} ${word}`));
   const card = el(doc, 'span', 'card', 'ala-card');
   card.setAttribute('role', 'tooltip');
   card.append(el(doc, 'span', null, 'ala-card-meaning', meaning));
@@ -267,9 +261,11 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
         addSignals(doc, hp, r.signals, () => contributors(r.key));
         marker.append(hp);
         if (v.popularity) {
+          const stars = '★'.repeat(v.popularity);
+          const label = settings.showStarCounts ? `${stars} (${formatStars(r.signals.stars)})` : stars;
           const pp = pill(
-            doc, 'ala-popularity', '★'.repeat({ niche: 1, known: 2, popular: 3 }[v.popularity]),
-            v.popularity[0]!.toUpperCase() + v.popularity.slice(1), popMeaning(v.popularity, settings),
+            doc, 'ala-popularity', '', stars,
+            levelRangeText(v.popularity, settings.popularity.thresholds), label,
           );
           addSignals(doc, pp, r.signals, () => contributors(r.key));
           marker.append(pp);

@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { validateTuning } from './validate';
 
-const ok = { healthyMaxMonths: 1, agingMaxMonths: 9, knownMinStars: 100, popularMinStars: 5000 };
+const ok = { healthyMaxDays: 89, agingMaxDays: 270, starUppers: [99, 999, 9999, 49999] };
 
 describe('validateTuning', () => {
-  it('REQ-27: valid values are cleaned', () => {
-    expect(validateTuning({ healthyMaxMonths: '1', agingMaxMonths: '9', knownMinStars: '100', popularMinStars: '5000' })).toEqual({
-      health: { healthyMaxMonths: 1, agingMaxMonths: 9 },
-      popularity: { knownMinStars: 100, popularMinStars: 5000 },
+  it('valid values are cleaned, stars stored as upper + 1', () => {
+    expect(validateTuning({ healthyMaxDays: '89', agingMaxDays: '270', starUppers: ['99', '999', '9999', '49999'] })).toEqual({
+      health: { healthyMaxDays: 89, agingMaxDays: 270 },
+      popularity: { thresholds: [100, 1000, 10000, 50000] },
     });
   });
-  it('REQ-27: aging <= healthy names Aging months', () => {
-    expect(validateTuning({ ...ok, agingMaxMonths: 1 })).toMatchObject({ field: 'Aging months' });
+  it('aging upper not above its lower limit names Aging', () => {
+    expect(validateTuning({ ...ok, healthyMaxDays: 60, agingMaxDays: 50 })).toMatchObject({ field: 'Aging upper limit' });
+    expect(validateTuning({ ...ok, healthyMaxDays: 60, agingMaxDays: 61 })).toMatchObject({ field: 'Aging upper limit' });
   });
-  it('REQ-27: popular <= known names Popular stars', () => {
-    expect(validateTuning({ ...ok, popularMinStars: 100 })).toMatchObject({ field: 'Popular stars' });
+  it('star order is enforced', () => {
+    expect(validateTuning({ ...ok, starUppers: [99, 50, 9999, 49999] })).toMatchObject({ field: '★★ upper limit' });
+    expect(validateTuning({ ...ok, starUppers: [99, 999, 9999, 9999] })).toMatchObject({ field: '★★★★ upper limit' });
   });
-  it.each([0, -1, '', 1.5, '2.5', 'abc', null])('REQ-27: %s is rejected naming the field', (bad) => {
-    expect(validateTuning({ ...ok, healthyMaxMonths: bad })).toMatchObject({ field: 'Healthy months' });
-    expect(validateTuning({ ...ok, knownMinStars: bad })).toMatchObject({ field: 'Known from (stars)' });
+  it.each([0, -1, '', 1.5, '2.5', 'abc', null])('%s is rejected naming the field', (bad) => {
+    expect(validateTuning({ ...ok, healthyMaxDays: bad })).toMatchObject({ field: 'Healthy upper limit' });
+    expect(validateTuning({ ...ok, starUppers: [bad, 999, 9999, 49999] })).toMatchObject({ field: '★ upper limit' });
   });
 });

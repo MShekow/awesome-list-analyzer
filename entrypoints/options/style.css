@@ -99,3 +99,9 @@ button.primary:hover { background: #4a2fc4; }
 }
 .badge.on { color: var(--ok-fg); background: var(--ok-bg); }
 @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+.levels { display: grid; gap: 6px; }
+.level { display: grid; grid-template-columns: 110px 90px 24px 110px; align-items: center; gap: 8px; }
+.level .lower { text-align: right; color: var(--muted); }
+.level input { width: 100%; }
+.level .above { grid-column: 3 / 5; color: var(--muted); }
+.check { display: block; margin-top: 12px; }

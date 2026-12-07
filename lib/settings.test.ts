@@ -18,6 +18,7 @@ vi.mock('wxt/browser', () => ({
   },
 }));
 
+import { DEFAULT_SETTINGS } from './messages';
 import { readSettings, writeSettings } from './settings';
 
 beforeEach(() => {
@@ -29,13 +30,23 @@ beforeEach(() => {
 describe('settings', () => {
   it('REQ-27/INV-2: thresholds round-trip through storage.local only', async () => {
     const tuning = {
-      health: { healthyMaxMonths: 1, agingMaxMonths: 9 },
-      popularity: { knownMinStars: 100, popularMinStars: 5000 },
+      health: { healthyMaxDays: 30, agingMaxDays: 90 },
+      popularity: { thresholds: [10, 20, 30, 40] as [number, number, number, number] },
     };
     await writeSettings(tuning);
     expect(await readSettings()).toMatchObject(tuning);
     expect(h.store['ala:settings']).toMatchObject(tuning);
     expect(h.localSet).toHaveBeenCalled();
     expect(h.sync).not.toHaveBeenCalled();
+  });
+  it('stale stored shape falls back to default health and popularity', async () => {
+    h.store['ala:settings'] = {
+      version: 1, pat: 'x', health: { healthyMaxMonths: 3, agingMaxMonths: 9 },
+      popularity: { knownMinStars: 100, popularMinStars: 1001 }, deadDisplay: 'dimmed',
+    };
+    const s = await readSettings();
+    expect(s.health).toEqual(DEFAULT_SETTINGS.health);
+    expect(s.popularity).toEqual(DEFAULT_SETTINGS.popularity);
+    expect(s.deadDisplay).toBe('dimmed');
   });
 });

@@ -41,24 +41,13 @@
       <section class="card">
         <h2>Health and popularity</h2>
         <p class="hint">Changes apply from the next analysis run.</p>
-        <h3>Health thresholds</h3>
-        <div class="grid">
-          <label class="field">Healthy up to (months)
-            <input id="healthy-months" type="number" min="1" step="1" />
-          </label>
-          <label class="field">Aging up to (months)
-            <input id="aging-months" type="number" min="1" step="1" />
-          </label>
-        </div>
-        <h3>Popularity bands</h3>
-        <div class="grid">
-          <label class="field">Known from (stars)
-            <input id="known-stars" type="number" min="1" step="1" />
-          </label>
-          <label class="field">Popular from (stars)
-            <input id="popular-stars" type="number" min="1" step="1" />
-          </label>
-        </div>
+        <h3>Health thresholds (days since last commit)</h3>
+        <div id="health-rows" class="levels"></div>
+        <h3>Popularity levels (stars)</h3>
+        <div id="star-rows" class="levels"></div>
+        <label class="check">
+          <input id="show-star-counts" type="checkbox" /> Show star counts next to the stars
+        </label>
         <div class="actions">
           <button id="save-tuning" class="primary">Save thresholds</button>
           <span id="tuning-status" class="status" role="status"></span>

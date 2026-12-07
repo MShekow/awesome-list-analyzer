@@ -18,14 +18,15 @@ export type RepoResult = { key: string } & (
 
 export type Verdict = {
   health: 'healthy' | 'aging' | 'dead' | 'unknown';
-  popularity: 'niche' | 'known' | 'popular' | null;
+  popularity: 1 | 2 | 3 | 4 | 5 | null;
 };
 
 export type Settings = {
   version: 1;
   pat: string | null;
-  health: { healthyMaxMonths: number; agingMaxMonths: number };
-  popularity: { knownMinStars: number; popularMinStars: number };
+  health: { healthyMaxDays: number; agingMaxDays: number };
+  popularity: { thresholds: [number, number, number, number] };
+  showStarCounts: boolean;
   deadDisplay: 'normal' | 'dimmed' | 'hidden';
 };
 
@@ -35,8 +36,9 @@ export const PORT_NAME = 'ala-run';
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   pat: null,
-  health: { healthyMaxMonths: 3, agingMaxMonths: 9 },
-  popularity: { knownMinStars: 100, popularMinStars: 1001 },
+  health: { healthyMaxDays: 89, agingMaxDays: 270 },
+  popularity: { thresholds: [100, 1000, 10000, 50000] },
+  showStarCounts: false,
   deadDisplay: 'normal',
 };
 
