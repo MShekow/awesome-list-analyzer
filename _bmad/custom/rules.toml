@@ -1,0 +1,8 @@
+[[rules]]
+id = "keep-readme-current"
+match = ["bmad-build", "bmad-retrospective"]
+
+[rules.workflow]
+persistent_facts = [
+  "User-facing documentation lives in the repo, not only in _bmad-output. When a change alters user-visible behavior, setup, commands, settings, or project layout, update README.md in the same change. When closing an epic, check README.md against the epic's requirements and fix drift before the epic is accepted.",
+]
