@@ -175,6 +175,27 @@ describe('triage', () => {
     expect(document.querySelectorAll('li.ala-dead-hidden')).toHaveLength(0);
   });
 
+  it('nested and multi-link entries only affect the dead link, not live ones', () => {
+    document.body.innerHTML = `<article class="markdown-body"><ul>
+      <li id="parent"><a href="https://github.com/dead/parent">p</a>
+        <ul><li id="child"><a href="https://github.com/live/child">c</a></li></ul></li>
+      <li id="multi"><a href="https://github.com/dead/one">a</a> and <a href="https://github.com/live/two">b</a></li>
+      <li id="plain"><a href="https://github.com/dead/plain">d</a></li>
+    </ul></article>`;
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT, deadDisplay: 'hidden' } });
+    emit({ type: 'results', items: [deadSignals('dead/parent'), signals('live/child'), deadSignals('dead/one'), signals('live/two'), deadSignals('dead/plain')] });
+    const hidden = (sel: string) => document.querySelector(sel)!.closest('.ala-dead-hidden') != null;
+    expect(hidden('#plain')).toBe(true);
+    expect(hidden('#child')).toBe(false);
+    expect(hidden('#parent')).toBe(false);
+    expect(hidden('a[href$="dead/parent"]')).toBe(true);
+    expect(hidden('a[href$="live/child"]')).toBe(false);
+    expect(hidden('#multi')).toBe(false);
+    expect(hidden('a[href$="dead/one"]')).toBe(true);
+    expect(hidden('a[href$="live/two"]')).toBe(false);
+  });
+
   it('unknown entries are never dimmed or hidden', () => {
     runOnPage(document, loc);
     emit({ type: 'settings', settings: { ...DEFAULT, deadDisplay: 'hidden' } });

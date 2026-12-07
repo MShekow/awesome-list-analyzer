@@ -12,6 +12,8 @@ let running = false;
 const runListeners = new Set<(running: boolean) => void>();
 let deadDisplay: Settings['deadDisplay'] = 'normal';
 let deadEntries: HTMLElement[] = [];
+
+const hasNestedEntry = (li: Element) => li.querySelector('li') != null;
 let watching = false;
 
 export const isRunning = () => running;
@@ -58,7 +60,7 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-button:disabled{opacity:.7;cursor:default}
 .ala-button:focus-visible{outline:2px solid var(--ala-accent,#5b3df5);outline-offset:2px}
 .ala-dead-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
-.ala-dead-dimmed a:not(.ala-pill){opacity:.45}
+.ala-dead-dimmed a:not(.ala-pill),a.ala-dead-dimmed{opacity:.45}
 .ala-dead-dimmed .ala-pill-label{opacity:.45}
 .ala-dead-dimmed .ala-healthy{background:color-mix(in srgb,var(--ala-healthy-bg) 45%,transparent)}
 .ala-dead-dimmed .ala-aging{background:color-mix(in srgb,var(--ala-aging-bg) 45%,transparent)}
@@ -210,6 +212,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   const bar = showBar(scope, doc);
   const links = extractLinks(doc, loc);
   const byRepo = new Map<string, HTMLAnchorElement[]>();
+  const linksPerLi = new Map<Element, number>();
   const counts = { healthy: 0, aging: 0, dead: 0, unknown: 0, notAnalyzed: 0 };
   for (const { el: a, repo } of links) {
     if (!repo) {
@@ -220,6 +223,8 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
     } else {
       const k = repoKey(repo);
       byRepo.set(k, [...(byRepo.get(k) ?? []), a]);
+      const li = a.closest('li');
+      if (li) linksPerLi.set(li, (linksPerLi.get(li) ?? 0) + 1);
     }
   }
   if (!byRepo.size) {
@@ -276,7 +281,10 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       counts[health]++;
       a.after(marker);
       if (health === 'dead') {
-        deadEntries.push((a.closest('li') ?? a.parentElement ?? a) as HTMLElement);
+        const li = a.closest('li');
+        if (li && linksPerLi.get(li) === 1 && !hasNestedEntry(li)) deadEntries.push(li);
+        else if (li) deadEntries.push(a, marker);
+        else deadEntries.push((a.parentElement ?? a) as HTMLElement);
       }
     }
     applyDead();
