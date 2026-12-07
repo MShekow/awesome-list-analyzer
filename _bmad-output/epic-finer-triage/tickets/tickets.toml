@@ -1,0 +1,29 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Five star levels and per-level settings rows"
+description = "Popularity shows 1 to 5 stars, optionally with the star count, and health uses days; Settings shows one row per level with read-only lower limits that update live."
+verify = "With defaults, a 3,200-star repo shows ★★★ (and \"★★★ (3k)\" with counts on); in Settings, setting Healthy's upper limit to 60 shows Aging starting at 61 before saving."
+covers = ["REQ-01", "REQ-02", "REQ-03", "REQ-04", "REQ-05", "REQ-06", "REQ-07", "REQ-08", "REQ-09", "REQ-10", "REQ-11", "REQ-12", "REQ-13", "REQ-14"]
+invariants = ["INV-1", "INV-2"]
+context = ["lib/messages.ts", "lib/classify.ts", "lib/validate.ts", "lib/page.ts", "entrypoints/options/main.ts", "entrypoints/options/index.html", "_bmad-output/.archive/epic-ala/ux-epic-ala/DESIGN.md"]
+references = ["design — _bmad-output/.archive/epic-ala/ux-epic-ala/DESIGN.md"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Entry hiding and a Settings link in the status bar"
+description = "Settings' new Entry hiding section dims or hides entries by health level, popularity level, and not-analyzed state, live on analyzed pages; the status bar links to Settings."
+verify = "On an analyzed awesome-list, choosing hide for popularity at ★★ and below hides those entries without re-running, they remain in the DOM, and the status-bar link opens Settings."
+covers = ["REQ-15", "REQ-16", "REQ-17", "REQ-18", "REQ-19", "REQ-20", "REQ-21", "REQ-22", "REQ-23", "REQ-24"]
+invariants = ["INV-3"]
+context = ["lib/messages.ts", "lib/page.ts", "entrypoints/options/main.ts", "entrypoints/options/index.html", "entrypoints/background.ts", "_bmad-output/.archive/epic-ala/ux-epic-ala/DESIGN.md"]
+references = ["design — _bmad-output/.archive/epic-ala/ux-epic-ala/DESIGN.md"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
