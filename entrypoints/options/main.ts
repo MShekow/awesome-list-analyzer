@@ -92,7 +92,7 @@ document.getElementById('save-tuning')!.addEventListener('click', async () => {
     tuningStatus.textContent = result.message;
     return;
   }
-  await writeSettings({ ...result, showStarCounts: showCounts.checked });
+  await writeSettings(result);
   tuningStatus.textContent = 'Saved';
 });
 
@@ -105,6 +105,10 @@ const showAccess = (on: boolean) => {
 browser.permissions.contains({ origins: ORIGINS }).then(showAccess, () => showAccess(false));
 document.getElementById('grant-access')!.addEventListener('click', () => {
   browser.permissions.request({ origins: ORIGINS }).then(showAccess, () => showAccess(false));
+});
+
+showCounts.addEventListener('change', () => {
+  writeSettings({ showStarCounts: showCounts.checked });
 });
 
 dead.addEventListener('change', () => {
