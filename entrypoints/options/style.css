@@ -110,3 +110,5 @@ button.primary:hover { background: #4a2fc4; }
 .rule { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .rule .rule-name { flex: none; width: 110px; font-weight: 500; }
 .rule select { flex: 0 0 180px; width: 180px; }
+.rule .tip { flex: 0 0 180px; }
+.rule .tip select { width: 100%; }

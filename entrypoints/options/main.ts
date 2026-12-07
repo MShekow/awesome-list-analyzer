@@ -76,8 +76,10 @@ const labelToInput: Record<string, HTMLInputElement> = {};
 const tuningStatus = document.getElementById('tuning-status') as HTMLElement;
 
 function syncLevels() {
-  hideHealthLevel.disabled = hideHealthMode.value === 'show';
-  hidePopLevel.disabled = hidePopMode.value === 'show';
+  for (const [mode, level] of [[hideHealthMode, hideHealthLevel], [hidePopMode, hidePopLevel]] as const) {
+    level.disabled = mode.value === 'show';
+    level.parentElement!.title = level.disabled ? 'Choose Dim or Hide to pick a level. While this rule is set to Show, it does nothing.' : '';
+  }
 }
 
 readSettings().then((s) => {
