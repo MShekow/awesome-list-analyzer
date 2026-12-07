@@ -1,6 +1,7 @@
 import { defineConfig } from 'wxt';
 
 export default defineConfig({
+  manifestVersion: 3,
   manifest: {
     name: 'Awesome-List Analyzer',
     description: 'Mark stale and popular repos on awesome-list pages.',

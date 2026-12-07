@@ -9,7 +9,7 @@ for v in WEB_EXT_API_KEY WEB_EXT_API_SECRET; do
 done
 
 cd "$(dirname "$0")/.."
-pnpm exec wxt build -b firefox --mv3
+pnpm exec wxt build -b firefox
 pnpm exec web-ext sign \
   --channel=unlisted \
   --source-dir=.output/firefox-mv3 \

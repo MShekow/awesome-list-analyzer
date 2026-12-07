@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wxt",
-    "dev:firefox": "wxt -b firefox --mv3",
-    "build": "wxt build -b firefox --mv3 && wxt build -b chrome",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build -b firefox && wxt build -b chrome",
     "release:firefox": "bash scripts/release-firefox.sh",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
