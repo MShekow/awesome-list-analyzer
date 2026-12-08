@@ -47,6 +47,7 @@ h1::before {
   border-radius: 3px;
   background: var(--accent);
 }
+h1 .logo { margin-left: 8px; vertical-align: -6px; }
 .lead { margin: 4px 0 0; color: var(--muted); }
 .card {
   background: var(--card);

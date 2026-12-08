@@ -1,10 +1,14 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'wxt';
 
 export default defineConfig({
+  modules: ['@wxt-dev/auto-icons'],
+  autoIcons: { baseIconPath: resolve('logo.svg'), developmentIndicator: false },
   manifestVersion: 3,
   manifest: {
     name: 'Awesome-List Analyzer',
-    description: 'Mark stale and popular repos on awesome-list pages.',
+    short_name: 'Awesome Analyzer',
+    description: 'Easily find popular and healthy repos on awesome-list pages.',
     action: { default_title: 'Analyze this awesome list' },
     permissions: ['storage', 'activeTab', 'scripting'],
     browser_specific_settings: {
