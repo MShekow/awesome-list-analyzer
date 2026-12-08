@@ -3,7 +3,7 @@ title: 'Entry hiding and a Settings link in the status bar'
 type: feature
 ticket: 2
 created: '2026-12-07'
-status: built
+status: done
 baseline_revision: '0a7cfc9e8fb9ae4ed0705d13d3fc8de7f12116bb'
 route: full
 route_source: auto
