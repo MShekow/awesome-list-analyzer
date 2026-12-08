@@ -25,7 +25,10 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onMessage.addListener((m: RuntimeMessage, sender, sendResponse) => {
-    if (m?.type === 'open-settings') browser.runtime.openOptionsPage();
+    if (m?.type === 'open-settings') {
+      if (isContentScriptSender(sender, browser.runtime.id)) browser.runtime.openOptionsPage();
+      return;
+    }
     if (m?.type === 'contributors') {
       if (!isContentScriptSender(sender, browser.runtime.id)) {
         sendResponse({ count: null } satisfies ContributorsResponse);

@@ -212,11 +212,39 @@ describe('triage', () => {
     click();
   });
 
-  it('REQ-20: not-analyzed links hide before results arrive', () => {
+  it('REQ-20: not-analyzed links hide before results arrive, repo links stay', () => {
+    document.body.innerHTML = `<article class="markdown-body"><ul>
+      <li id="na"><a href="https://example.com/x">x</a></li>
+      <li id="repo"><a href="https://github.com/live/one">r</a></li>
+    </ul></article>`;
     runOnPage(document, loc);
-    emit({ type: 'settings', settings: { ...DEFAULT } });
-    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { hiding: hid({ notAnalyzed: { mode: 'hide' } }) } } }, 'local'));
-    expect(document.querySelectorAll('.ala-hidden').length).toBeGreaterThan(0);
+    emit({ type: 'settings', settings: { ...DEFAULT, hiding: hid({ notAnalyzed: { mode: 'hide' } }) } });
+    expect(document.querySelector('#na')!.classList.contains('ala-hidden')).toBe(true);
+    expect(document.querySelector('#repo')!.classList.contains('ala-hidden')).toBe(false);
+    expect(document.querySelectorAll('li')).toHaveLength(2);
+  });
+
+  it('REQ-20/INV-3: a non-repo link in a shared li is hidden alone and protects the li', () => {
+    document.body.innerHTML = `<article class="markdown-body"><ul>
+      <li id="mix"><a href="https://github.com/dead/one">d</a> <a href="https://example.com/x">x</a></li>
+    </ul></article>`;
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT, hiding: hid({ notAnalyzed: { mode: 'hide' } }) } });
+    emit({ type: 'results', items: [deadSignals('dead/one')] });
+    const hidden = (sel: string) => document.querySelector(sel)!.closest('.ala-hidden') != null;
+    expect(hidden('#mix')).toBe(false);
+    expect(hidden('a[href$="example.com/x"]')).toBe(true);
+    expect(hidden('a[href$="dead/one"]')).toBe(false);
+  });
+
+  it('no-repos page: a previous run\'s hiding is not applied', () => {
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT, hiding: hid({ notAnalyzed: { mode: 'hide' } }) } });
+    emit({ type: 'end', durationMs: 0, rateLimited: false });
+    document.body.innerHTML = '<ul><li id="na"><a href="https://example.com/x">x</a></li></ul>';
+    runOnPage(document, loc);
+    expect(document.querySelector('[data-ala="status"]')?.textContent).toContain('No GitHub repos found');
+    expect(document.querySelectorAll('.ala-hidden')).toHaveLength(0);
   });
 
   it('nested and multi-link entries only affect the dead link, not live ones', () => {
