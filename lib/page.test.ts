@@ -299,6 +299,8 @@ describe('triage', () => {
     emit({ type: 'end', durationMs: 0, rateLimited: false });
     expect(b.disabled).toBe(false);
     expect(document.querySelector('button[data-ala="button"]')).toBe(b);
+    const after = [...document.querySelectorAll('#ala-button-tip > span')].map((e) => e.className);
+    expect(after).toEqual(parts);
   });
 
   it('REQ-28: a mid-run settings change keeps the active snapshot; the next run uses the new values', () => {

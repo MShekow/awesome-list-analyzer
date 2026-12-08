@@ -84,7 +84,7 @@ const cache = new Map<string, Promise<number | null>>();
 function clearMarks(doc: Document) {
   doc.querySelectorAll(`[${MARK}]:not([${MARK}="button"]):not([${MARK}="tip"])`).forEach((n) => n.remove());
   doc.querySelectorAll('[class*="ala-"]').forEach((n) => {
-    if (n.getAttribute(MARK) === 'button' || n.getAttribute(MARK) === 'tip') return;
+    if (n.closest(`[${MARK}="button"], [${MARK}="tip"]`)) return;
     [...n.classList].forEach((c) => c.startsWith('ala-') && n.classList.remove(c));
   });
   repoEntries = [];
