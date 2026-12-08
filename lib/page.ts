@@ -61,7 +61,9 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-tip{position:relative;display:inline-block}
 .ala-tip .ala-card{left:auto;right:0;width:260px}
 .ala-tip:hover>.ala-card,.ala-tip:focus-within>.ala-card{display:block}
-.ala-card-title{display:block;font-weight:600}
+.ala-tip .ala-card>.ala-card-title,.ala-tip .ala-card>.ala-card-meaning,.ala-tip .ala-card>.ala-card-body{display:block!important}
+.ala-card-title{font-weight:600}
+.ala-card-body{margin:0}
 .ala-button{font-family:inherit;font-size:14px;line-height:20px;padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
 .ala-button:disabled{opacity:.7;cursor:default}
 .ala-button:focus-visible{outline:2px solid var(--ala-accent,#5b3df5);outline-offset:2px}

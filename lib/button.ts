@@ -24,13 +24,12 @@ export function injectButton(doc: Document = document): HTMLButtonElement | null
   tip.className = 'ala-card';
   tip.setAttribute('data-ala', 'tip');
   tip.setAttribute('role', 'tooltip');
-  for (const [cls, text] of [['ala-card-title', TITLE], ['ala-card-meaning', MEAN]] as const) {
+  for (const [cls, text] of [['ala-card-title', TITLE], ['ala-card-meaning', MEAN], ['ala-card-body', BODY]] as const) {
     const line = doc.createElement('span');
     line.className = cls;
     line.textContent = text;
     tip.append(line);
   }
-  tip.append(BODY);
   btn.setAttribute('aria-describedby', tip.id);
   wrap.append(btn, tip);
   const sync = (running: boolean) => {
