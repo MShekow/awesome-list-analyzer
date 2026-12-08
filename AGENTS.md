@@ -20,7 +20,7 @@ Firefox/Chrome WebExtension that marks GitHub repo links on awesome-list pages w
 
 ## Running and verifying
 
-- `pnpm test` covers `lib/` only; `entrypoints/` has no automated tests, so verify those by loading the build (`pnpm build`, then `.output/chrome-mv3` or `.output/firefox-mv3`).
+- `pnpm test` covers `lib/` only; `entrypoints/` is thin wiring with logic in `lib/` (background handlers are in `lib/background.ts`), so verify the wiring and content scripts by loading the build (`pnpm build`, then `.output/chrome-mv3` or `.output/firefox-mv3`).
 - Run `pnpm typecheck` as well as `pnpm test`; no CI runs either. It needs `pnpm install` first to generate `.wxt/`.
 
 <!-- /bmad:context -->
