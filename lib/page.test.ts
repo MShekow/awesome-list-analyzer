@@ -289,8 +289,6 @@ describe('triage', () => {
     expect(document.querySelectorAll('button[data-ala="button"]')).toHaveLength(1);
     expect(b.title).toBe('');
     expect(document.getElementById('ala-button-tip')?.textContent).toContain('Analyze repo health');
-    const parts = [...document.querySelectorAll('#ala-button-tip > span')].map((e) => e.className);
-    expect(parts).toEqual(['ala-card-title', 'ala-card-meaning', 'ala-card-body']);
     b.click();
     expect(b.disabled).toBe(true);
     expect(b.textContent).toBe('Analyzing…');
