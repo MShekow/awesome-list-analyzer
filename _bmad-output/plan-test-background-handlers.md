@@ -3,7 +3,7 @@ title: 'Extract and test background message handlers'
 type: refactor
 ticket: ''
 created: '2026-12-08'
-status: built
+status: done
 baseline_revision: '212dd0b0f37cc16b0f1924a6727e2eb32bf0c286'
 route: full
 route_source: auto
