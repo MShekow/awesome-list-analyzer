@@ -142,10 +142,17 @@ const saveHiding = () => {
 [hideHealthMode, hideHealthLevel, hidePopMode, hidePopLevel, hideNaMode].forEach((e) =>
   e.addEventListener('change', saveHiding));
 
-document.getElementById('save')!.addEventListener('click', async () => {
+const saveButton = document.getElementById('save') as HTMLButtonElement;
+saveButton.addEventListener('click', async () => {
   const pat = input.value.trim();
   await writeSettings({ pat: pat || null });
   status.textContent = pat ? 'Saved' : 'Cleared';
+});
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    saveButton.click();
+  }
 });
 
 document.getElementById('clear')!.addEventListener('click', async () => {
