@@ -1,13 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
   <defs>
-    
     <mask id="lens-cutout-mask">
       <rect width="1000" height="1000" fill="white" />
-      
       <circle cx="595" cy="610" r="190" fill="black" />
     </mask>
 
-    
     <g id="star">
       <path d="M 0,-46 
                C 3,-46 6,-43 7,-40 
@@ -39,37 +36,19 @@
 
   
   <g mask="url(#lens-cutout-mask)">
-    
     <rect x="271" y="229" width="395" height="500" rx="44" ry="44" fill="none" stroke="#FFFFFF" stroke-width="42" />
-
-    
-    <g stroke="#299E9A" stroke-width="26" stroke-linecap="round">
-      <line x1="343" y1="487" x2="495" y2="487" />
-      <line x1="343" y1="555" x2="445" y2="555" />
-      <line x1="343" y1="623" x2="435" y2="623" />
-    </g>
   </g>
 
   
-  <use href="#star" x="362" y="362" />
-  <use href="#star" x="468" y="362" />
-  <use href="#star" x="574" y="362" />
+  <g mask="url(#lens-cutout-mask)">
+    <use href="#star" transform="translate(468, 360) scale(1.55)" />
+  </g>
 
   
   <g>
-    
     <circle cx="595" cy="610" r="136" fill="#0B1320" />
-
-    
-    <polyline points="502,625 529,625 539,605 554,634 576,536 601,684 629,578 647,625 688,625" fill="none" stroke="#299E9A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-
-    
-    <line x1="692" y1="707" x2="732" y2="747" stroke="#F46B0B" stroke-width="34" stroke-linecap="round" />
-
-    
-    <line x1="734" y1="749" x2="788" y2="803" stroke="#F46B0B" stroke-width="58" stroke-linecap="round" />
-
-    
-    <circle cx="595" cy="610" r="136" fill="none" stroke="#F46B0B" stroke-width="40" />
+    <line x1="692" y1="707" x2="732" y2="747" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" />
+    <line x1="734" y1="749" x2="788" y2="803" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" />
+    <circle cx="595" cy="610" r="136" fill="none" stroke="#FFFFFF" stroke-width="40" />
   </g>
 </svg>
