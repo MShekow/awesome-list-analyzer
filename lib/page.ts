@@ -53,7 +53,7 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 16px;padding:8px 12px;border:1px solid var(--ala-border);border-left:4px solid var(--ala-accent);border-radius:6px;background:var(--ala-surface);font-size:14px;line-height:1.5}
 .ala-bar-title{font-weight:600;margin-right:4px}
 .ala-bar-duration{color:var(--ala-muted)}
-.ala-bar-settings{margin-left:4px}
+.ala-bar-row{flex-basis:100%}
 .ala-bar .ala-pill{margin:0}
 .ala-bar a{color:var(--ala-accent)}
 .ala-warning{display:block;width:100%;color:var(--ala-aging-fg);background:var(--ala-aging-bg);padding:2px 6px;border-radius:4px}
@@ -175,18 +175,20 @@ function applyHiding() {
 function settingsLink(doc: Document): HTMLElement {
   const a = doc.createElement('a');
   a.href = '#';
-  a.className = 'ala-bar-settings';
   a.setAttribute(MARK, 'settings-link');
   a.textContent = 'Extension settings';
   a.addEventListener('click', (e) => {
     e.preventDefault();
     browser.runtime.sendMessage({ type: 'open-settings' });
   });
-  return a;
+  const row = doc.createElement('div');
+  row.className = 'ala-bar-row';
+  row.append(a);
+  return row;
 }
 
 function setBar(bar: HTMLElement, text: string) {
-  bar.textContent = `${text} `;
+  bar.textContent = text;
   bar.append(settingsLink(bar.ownerDocument));
 }
 
