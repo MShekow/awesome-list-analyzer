@@ -289,6 +289,8 @@ describe('triage', () => {
     expect(document.querySelectorAll('button[data-ala="button"]')).toHaveLength(1);
     expect(b.title).toBe('');
     expect(document.getElementById('ala-button-tip')?.textContent).toContain('Analyze repo health');
+    const lines = () => [...document.querySelectorAll('#ala-button-tip > span')].map((e) => e.className);
+    expect(lines()).toEqual(['ala-card-title', 'ala-card-meaning']);
     b.click();
     expect(b.disabled).toBe(true);
     expect(b.textContent).toBe('Analyzing…');
@@ -297,8 +299,7 @@ describe('triage', () => {
     emit({ type: 'end', durationMs: 0, rateLimited: false });
     expect(b.disabled).toBe(false);
     expect(document.querySelector('button[data-ala="button"]')).toBe(b);
-    const after = [...document.querySelectorAll('#ala-button-tip > span')].map((e) => e.className);
-    expect(after).toEqual(parts);
+    expect(lines()).toEqual(['ala-card-title', 'ala-card-meaning']);
   });
 
   it('REQ-28: a mid-run settings change keeps the active snapshot; the next run uses the new values', () => {
