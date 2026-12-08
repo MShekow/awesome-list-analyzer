@@ -15,7 +15,7 @@ On an awesome-list page you click **Analyze**. The extension then marks every Gi
 - **Hover card** with all signals: last commit, stars, open issues and PRs, latest release, and contributor count.
 - **Summary bar** with counts per class and the run duration.
 - **Entry hiding**: for health (from Aging or Dead), popularity (up to ★ to ★★★★), and links that were not analyzed, choose show, dim, or hide. The strongest rule wins, changes apply to open pages at once, and hidden entries stay in the page DOM.
-- **Status bar**: a Settings link in the page's status bar opens this page.
+- **Status bar**: an "Extension settings" link in the page's status bar opens this page.
 - **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, and entry hiding. Changes to these settings update already-analyzed pages immediately, with no new run.
 - **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repo pages.
 

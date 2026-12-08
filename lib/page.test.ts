@@ -108,7 +108,7 @@ describe('runOnPage', () => {
     runOnPage(document, loc);
     emit({ type: 'progress', done: 0, total: 1 });
     expect(document.querySelector('[data-ala="status"]')?.textContent).toContain('0 / 1 repos');
-    expect(document.querySelector('[data-ala="settings-link"]')?.textContent).toBe('Settings');
+    expect(document.querySelector('[data-ala="settings-link"]')?.textContent).toBe('Extension settings');
   });
 });
 
