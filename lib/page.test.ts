@@ -129,6 +129,17 @@ describe('runOnPage', () => {
     expect(document.activeElement).toBe(document.querySelector('[data-ala="toplist-button"]'));
   });
 
+  it('the Toplist follows the hiding rules only when the setting is on', () => {
+    runOnPage(document, loc);
+    emit({ type: 'settings', settings: { ...DEFAULT, hidingAppliesToToplist: true, hiding: hid({ health: { mode: 'hide', from: 'dead' } }) } });
+    emit({ type: 'results', items: [deadSignals('foo/bar')] });
+    emit({ type: 'end', durationMs: 1, rateLimited: false });
+    document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
+    expect(document.querySelectorAll('.ala-table tbody tr')).toHaveLength(0);
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { ...DEFAULT, hidingAppliesToToplist: false, hiding: hid({ health: { mode: 'hide', from: 'dead' } }) } } }, 'local'));
+    expect(document.querySelectorAll('.ala-table tbody tr')).toHaveLength(1);
+  });
+
   it('REQ-09: progress shows "<done> / <total>"', () => {
     runOnPage(document, loc);
     emit({ type: 'progress', done: 0, total: 1 });

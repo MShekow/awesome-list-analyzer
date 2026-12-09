@@ -1,9 +1,11 @@
 import { classify } from './classify';
 import { truncateWords } from './format';
-import type { RepoResult, Settings, Verdict } from './messages';
+import { entryMode } from './hiding';
+import type { HideMode, RepoResult, Settings, Verdict } from './messages';
 
 export type ToplistRow = {
   key: string;
+  mode: HideMode;
   description: string | null;
   url: string;
   analyzed: boolean;
@@ -47,10 +49,12 @@ export function buildRows(
   for (const r of results) {
     const url = `https://github.com/${r.key}`;
     const description = descriptions.get(r.key) ?? null;
+    const applyHiding = (v: Verdict): HideMode => (settings.hidingAppliesToToplist ? entryMode(v, settings.hiding) : 'show');
     if (r.status === 'ok') {
       const s = r.signals;
+      const v = classify(s, settings, now);
       rows.push({
-        key: r.key, description, url, analyzed: true, health: classify(s, settings, now).health,
+        key: r.key, mode: applyHiding(v), description, url, analyzed: true, health: v.health,
         stars: s.stars, lastCommit: s.lastCommit,
         lastCommitDays: s.lastCommit ? daysAgo(s.lastCommit, now) : null, openIssues: s.openIssues, openPRs: s.openPRs,
         release: s.latestRelease,
@@ -58,7 +62,7 @@ export function buildRows(
       });
     } else {
       rows.push({
-        key: r.key, description, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null, lastCommitDays: null,
+        key: r.key, mode: applyHiding({ health: 'unknown', popularity: null }), description, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null, lastCommitDays: null,
         openIssues: null, openPRs: null, release: null, releaseDays: null,
       });
     }
@@ -170,7 +174,9 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
     thead.append(tr);
     const tbody = doc.createElement('tbody');
     for (const r of sortRows(rows, sort)) {
+      if (r.mode === 'hide') continue;
       const row = doc.createElement('tr');
+      if (r.mode === 'dim') row.className = 'ala-dimmed';
       const cell = (content: string | Node, cls = '') => {
         const td = doc.createElement('td');
         if (cls) td.className = cls;

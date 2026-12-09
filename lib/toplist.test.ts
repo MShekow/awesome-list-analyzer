@@ -114,6 +114,21 @@ describe('openToplist', () => {
     expect(cells).toEqual(['1 day (2026-12-08, v1.2.0)', '–']);
   });
 
+  it('hides and dims rows by the hiding rules only when the setting is on', () => {
+    const data = [ok('old/old', 1, { archived: true }), ok('new/new', 1), ok('mid/mid', 1, { lastCommit: '2026-05-01T00:00:00Z' })];
+    const hiding = { ...DEFAULT_SETTINGS.hiding, health: { mode: 'hide' as const, from: 'dead' as const } };
+    const on = { ...DEFAULT_SETTINGS, hiding, hidingAppliesToToplist: true };
+    openToplist(document, buildRows(data, DEFAULT_SETTINGS, NOW));
+    expect(names().sort()).toEqual(['mid/mid', 'new/new', 'old/old']);
+    document.body.innerHTML = '';
+    openToplist(document, buildRows(data, { ...on, hiding }, NOW));
+    expect(names().sort()).toEqual(['mid/mid', 'new/new']);
+    document.body.innerHTML = '';
+    const dim = { ...on, hiding: { ...hiding, health: { mode: 'dim' as const, from: 'aging' as const } } };
+    openToplist(document, buildRows(data, dim, NOW));
+    expect(document.querySelectorAll('tbody tr.ala-dimmed')).toHaveLength(2);
+  });
+
   it('condenses long descriptions to 10 words and keeps the full text as a tooltip', () => {
     const full = 'one two three four five six seven eight nine ten eleven twelve';
     openToplist(document, buildRows([ok('a/a', 1)], DEFAULT_SETTINGS, NOW, new Map([['a/a', full]])));

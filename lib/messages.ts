@@ -36,6 +36,7 @@ export type Settings = {
   popularity: { thresholds: [number, number, number, number] };
   showStarCounts: boolean;
   hiding: Hiding;
+  hidingAppliesToToplist: boolean;
   cacheHours: number;
 };
 
@@ -48,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   health: { healthyMaxDays: 89, agingMaxDays: 270 },
   popularity: { thresholds: [100, 1000, 10000, 50000] },
   showStarCounts: false,
+  hidingAppliesToToplist: false,
   hiding: {
     health: { mode: 'show', from: 'aging' },
     popularity: { mode: 'show', upTo: 1 },

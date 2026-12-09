@@ -70,6 +70,7 @@ function updateLowers(band: Band) {
 
 const healthBand = buildBand(document.getElementById('health-rows')!, HEALTH_ROWS, HEALTH_LABELS);
 const starBand = buildBand(document.getElementById('star-rows')!, STAR_ROWS, STAR_LABELS);
+const hideToplist = document.getElementById('hide-toplist') as HTMLInputElement;
 const showCounts = document.getElementById('show-star-counts') as HTMLInputElement;
 const allInputs = [...healthBand.inputs, ...starBand.inputs];
 const labelToInput: Record<string, HTMLInputElement> = {};
@@ -95,6 +96,7 @@ readSettings().then((s) => {
   healthBand.inputs[1]!.value = String(s.health.agingMaxDays);
   starBand.inputs.forEach((inp, i) => (inp.value = String(s.popularity.thresholds[i]! - 1)));
   showCounts.checked = s.showStarCounts;
+  hideToplist.checked = s.hidingAppliesToToplist;
   cacheHours.value = String(s.cacheHours);
   updateLowers(healthBand);
   updateLowers(starBand);
@@ -147,6 +149,10 @@ const showAccess = (on: boolean) => {
 browser.permissions.contains({ origins: ORIGINS }).then(showAccess, () => showAccess(false));
 document.getElementById('grant-access')!.addEventListener('click', () => {
   browser.permissions.request({ origins: ORIGINS }).then(showAccess, () => showAccess(false));
+});
+
+hideToplist.addEventListener('change', () => {
+  writeSettings({ hidingAppliesToToplist: hideToplist.checked });
 });
 
 showCounts.addEventListener('change', () => {
