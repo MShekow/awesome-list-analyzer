@@ -378,7 +378,9 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       tl.addEventListener('click', () => {
         if (!toplist?.isOpen()) toplist = openToplist(doc, rows(), tl);
       });
-      bar.append(tl);
+      const row = el(doc, 'div', null, 'ala-bar-row');
+      row.append(tl);
+      bar.append(row);
       if (toplist?.isOpen()) {
         toplist.setOpener(tl);
         toplist.update(rows());
