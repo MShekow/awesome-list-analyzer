@@ -3,7 +3,7 @@ title: 'Cache GitHub API results for a configurable time'
 type: feature
 ticket: ''
 created: '2026-12-08'
-status: built
+status: done
 baseline_revision: '06c9dff98e96b523fdd7ab01702895173fdd668d'
 route: full
 route_source: auto
