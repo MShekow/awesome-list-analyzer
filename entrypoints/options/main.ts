@@ -2,7 +2,8 @@ import './style.css';
 import { browser } from 'wxt/browser';
 import { readSettings, writeSettings } from '../../lib/settings';
 import type { HideMode } from '../../lib/messages';
-import { HEALTH_LABELS, STAR_LABELS, validateTuning } from '../../lib/validate';
+import { createCache } from '../../lib/cache';
+import { HEALTH_LABELS, STAR_LABELS, validateCacheHours, validateTuning } from '../../lib/validate';
 
 const input = document.getElementById('pat') as HTMLInputElement;
 const status = document.getElementById('status') as HTMLElement;
@@ -94,6 +95,7 @@ readSettings().then((s) => {
   healthBand.inputs[1]!.value = String(s.health.agingMaxDays);
   starBand.inputs.forEach((inp, i) => (inp.value = String(s.popularity.thresholds[i]! - 1)));
   showCounts.checked = s.showStarCounts;
+  cacheHours.value = String(s.cacheHours);
   updateLowers(healthBand);
   updateLowers(starBand);
 });
@@ -112,6 +114,28 @@ document.getElementById('save-tuning')!.addEventListener('click', async () => {
   }
   await writeSettings(result);
   tuningStatus.textContent = 'Saved';
+});
+
+const cacheHours = document.getElementById('cache-hours') as HTMLInputElement;
+const cacheStatus = document.getElementById('cache-status') as HTMLElement;
+document.getElementById('save-cache')!.addEventListener('click', async () => {
+  cacheHours.removeAttribute('aria-invalid');
+  const result = validateCacheHours(cacheHours.value);
+  if ('message' in result) {
+    cacheHours.setAttribute('aria-invalid', 'true');
+    cacheStatus.textContent = result.message;
+    return;
+  }
+  await writeSettings({ cacheHours: result.hours });
+  cacheStatus.textContent = 'Saved';
+});
+document.getElementById('clear-cache')!.addEventListener('click', async () => {
+  try {
+    await createCache(browser.storage.local as any).clear();
+    cacheStatus.textContent = 'Cache cleared';
+  } catch {
+    cacheStatus.textContent = 'Could not clear the cache';
+  }
 });
 
 const ORIGINS = ['https://api.github.com/*'];

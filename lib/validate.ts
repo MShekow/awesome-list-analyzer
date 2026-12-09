@@ -45,3 +45,9 @@ export function validateTuning(input: TuningInput): Tuning | TuningError {
     popularity: { thresholds: s.map((n) => n + 1) as [number, number, number, number] },
   };
 }
+
+export function validateCacheHours(v: unknown): { hours: number } | { message: string } {
+  const n = toInt(v);
+  if (n === null || n > 720) return { message: 'Cache hours must be a whole number from 0 to 720.' };
+  return { hours: n };
+}

@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { createBackgroundHandlers } from '../lib/background';
+import { createCache } from '../lib/cache';
 import { fetchContributors, runAnalysis } from '../lib/github';
 import { readSettings } from '../lib/settings';
 
@@ -13,6 +14,7 @@ export default defineBackground(() => {
     readSettings,
     fetchContributors,
     runAnalysis,
+    cache: createCache(browser.storage.local as any, Date.now),
   });
 
   const action = (browser as any).action ?? (browser as any).browserAction;

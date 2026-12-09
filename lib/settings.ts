@@ -10,6 +10,9 @@ export async function readSettings(): Promise<Settings> {
   if (typeof h?.healthyMaxDays !== 'number' || typeof h?.agingMaxDays !== 'number') merged.health = DEFAULT_SETTINGS.health;
   if (!Array.isArray(t?.thresholds) || t.thresholds.length !== 4) merged.popularity = DEFAULT_SETTINGS.popularity;
   merged.hiding = normalizeHiding(merged.hiding);
+  if (typeof merged.cacheHours !== 'number' || !Number.isFinite(merged.cacheHours) || merged.cacheHours < 0) {
+    merged.cacheHours = DEFAULT_SETTINGS.cacheHours;
+  }
   return merged;
 }
 

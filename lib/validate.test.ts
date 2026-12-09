@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateTuning } from './validate';
+import { validateCacheHours, validateTuning } from './validate';
 
 const ok = { healthyMaxDays: 89, agingMaxDays: 270, starUppers: [99, 999, 9999, 49999] };
 
@@ -21,5 +21,16 @@ describe('validateTuning', () => {
   it.each([0, -1, '', 1.5, '2.5', 'abc', null])('%s is rejected naming the field', (bad) => {
     expect(validateTuning({ ...ok, healthyMaxDays: bad })).toMatchObject({ field: 'Healthy upper limit' });
     expect(validateTuning({ ...ok, starUppers: [bad, 999, 9999, 49999] })).toMatchObject({ field: '★ upper limit' });
+  });
+});
+
+describe('validateCacheHours', () => {
+  it('accepts 0 to 720', () => {
+    expect(validateCacheHours('0')).toEqual({ hours: 0 });
+    expect(validateCacheHours(' 24 ')).toEqual({ hours: 24 });
+    expect(validateCacheHours('720')).toEqual({ hours: 720 });
+  });
+  it.each(['', '-1', '721', '1.5', 'abc'])('rejects %s', (v) => {
+    expect('message' in validateCacheHours(v)).toBe(true);
   });
 });

@@ -1,6 +1,9 @@
+import type { Cache } from './cache';
 import type { fetchContributors, runAnalysis } from './github';
 import {
   PORT_NAME,
+  type HealthSignals,
+  type RepoResult,
   type ClientMessage,
   type ContributorsResponse,
   type RuntimeMessage,
@@ -17,8 +20,11 @@ export type BackgroundDeps = {
   readSettings(): Promise<Settings>;
   fetchContributors: typeof fetchContributors;
   runAnalysis: typeof runAnalysis;
+  cache: Cache;
   now?(): number;
 };
+
+const HOUR_MS = 3_600_000;
 
 export type PortLike = {
   name: string;
@@ -60,7 +66,20 @@ export function createBackgroundHandlers(deps: BackgroundDeps) {
       }
       deps
         .readSettings()
-        .then((s) => (s.pat && isValidRepoKey(m.key) ? deps.fetchContributors(m.key, s.pat) : null))
+        .then(async (s) => {
+          if (!s.pat || !isValidRepoKey(m.key)) return null;
+          const maxAge = s.cacheHours * HOUR_MS;
+          if (maxAge > 0) {
+            const hit = await deps.cache.get<number>('contributors', [m.key], maxAge).catch(() => null);
+            const cached = hit?.get(m.key);
+            if (cached != null) return cached;
+          }
+          const count = await deps.fetchContributors(m.key, s.pat);
+          if (maxAge > 0 && count != null) {
+            await deps.cache.set('contributors', [[m.key, count]]).catch(() => {});
+          }
+          return count;
+        })
         .catch(() => null)
         .then((count) => sendResponse({ count } satisfies ContributorsResponse));
       return true;
@@ -81,17 +100,39 @@ export function createBackgroundHandlers(deps: BackgroundDeps) {
       const { pat, ...snapshot } = settings;
       send({ type: 'settings', settings: snapshot });
       const started = now();
-      const r = await deps
-        .runAnalysis(
-          m.repos,
-          pat,
-          {
-            onResults: (items) => send({ type: 'results', items }),
-            onProgress: (done, total) => send({ type: 'progress', done, total }),
-          },
-          { signal: controller.signal },
-        )
-        .catch(() => null);
+      const maxAge = settings.cacheHours * HOUR_MS;
+      const total = m.repos.length;
+      let hits = new Map<string, HealthSignals>();
+      if (maxAge > 0) {
+        hits = await deps.cache.get<HealthSignals>('repo', m.repos, maxAge).catch(() => hits);
+      }
+      const cachedItems: RepoResult[] = [...hits].map(([key, signals]) => ({ key, status: 'ok', signals }));
+      if (cachedItems.length) {
+        send({ type: 'results', items: cachedItems });
+        send({ type: 'progress', done: cachedItems.length, total });
+      }
+      const misses = m.repos.filter((k) => !hits.has(k));
+      const cachedCount = cachedItems.length;
+      const r = misses.length === 0
+        ? { outcome: 'done' as const, rateLimited: false }
+        : await deps
+            .runAnalysis(
+              misses,
+              pat,
+              {
+                onResults: (items) => {
+                  send({ type: 'results', items });
+                  if (maxAge > 0) {
+                    const ok = items.flatMap((i): Array<[string, HealthSignals]> =>
+                      i.status === 'ok' ? [[i.key, i.signals]] : []);
+                    deps.cache.set('repo', ok).catch(() => {});
+                  }
+                },
+                onProgress: (done) => send({ type: 'progress', done: cachedCount + done, total }),
+              },
+              { signal: controller.signal },
+            )
+            .catch(() => null);
       if (!r) return;
       if (r.outcome === 'bad-token') send({ type: 'error', kind: 'bad-token' });
       else send({ type: 'end', durationMs: now() - started, rateLimited: r.rateLimited });

@@ -86,6 +86,19 @@
       </section>
 
       <section class="card">
+        <h2>Cache</h2>
+        <p class="hint">Reuse GitHub results for this many hours before fetching again. 0 turns the cache off.</p>
+        <label class="field">Cache lifetime (hours)
+          <input id="cache-hours" type="number" min="0" max="720" step="1" />
+        </label>
+        <div class="actions">
+          <button id="save-cache" class="primary">Save</button>
+          <button id="clear-cache">Clear cache</button>
+          <span id="cache-status" class="status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card">
         <h2>GitHub access</h2>
         <p class="hint">Firefox may ask you to allow access to the GitHub API.</p>
         <div class="actions">

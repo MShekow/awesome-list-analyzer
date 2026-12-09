@@ -49,4 +49,13 @@ describe('settings', () => {
     expect(s.popularity).toEqual(DEFAULT_SETTINGS.popularity);
     expect(s.hiding).toEqual(DEFAULT_SETTINGS.hiding);
   });
+  it('cacheHours defaults to 24, keeps valid values, repairs bad ones', async () => {
+    expect((await readSettings()).cacheHours).toBe(24);
+    h.store['ala:settings'] = { cacheHours: 0 };
+    expect((await readSettings()).cacheHours).toBe(0);
+    for (const bad of [-1, 'x', NaN, null]) {
+      h.store['ala:settings'] = { cacheHours: bad };
+      expect((await readSettings()).cacheHours).toBe(24);
+    }
+  });
 });

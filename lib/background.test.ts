@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createCache } from './cache';
 import { createBackgroundHandlers, type BackgroundDeps, type PortLike } from './background';
 import { DEFAULT_SETTINGS, PORT_NAME, type ClientMessage, type ServerMessage, type Settings } from './messages';
 
@@ -7,8 +8,25 @@ const good = { id: EXT, tab: { id: 1 } };
 const PAT = 'ghp_secret';
 const withPat: Settings = { ...DEFAULT_SETTINGS, pat: PAT };
 
+function memCache(fail = false) {
+  const store: Record<string, unknown> = {};
+  const storage = {
+    get: async (keys: string[] | null) => {
+      if (fail) throw new Error('x');
+      return keys === null ? { ...store } : Object.fromEntries(keys.filter((k) => k in store).map((k) => [k, store[k]]));
+    },
+    set: async (i: Record<string, unknown>) => { if (fail) throw new Error('x'); Object.assign(store, i); },
+    remove: async (keys: string[]) => void keys.forEach((k) => delete store[k]),
+  };
+  return createCache(storage, () => 0);
+}
+
+const sig = (n: number) => ({ resolved: 'a/b', archived: false, lastCommit: null, stars: n, openIssues: 0, openPRs: 0, latestRelease: null });
+const ok = (key: string, n = 1) => ({ key, status: 'ok' as const, signals: sig(n) });
+
 function setup(over: Partial<BackgroundDeps> = {}) {
   const deps = {
+    cache: memCache(),
     extensionId: EXT,
     openOptionsPage: vi.fn(),
     sendToTab: vi.fn(async () => undefined),
@@ -168,6 +186,89 @@ describe('onConnect', () => {
     await f.send({ type: 'start', repos: ['a/b'] });
     expect(signal?.aborted).toBe(true);
     expect(f.posted.map((m) => m.type)).toEqual(['settings', 'progress']);
+  });
+});
+
+describe('cache', () => {
+  const run = (over: Partial<BackgroundDeps>, repos: string[]) => {
+    const { h, deps } = setup(over);
+    const f = fakePort();
+    h.onConnect(f.port);
+    return { deps, f, go: () => f.send({ type: 'start', repos }) };
+  };
+  const analysis = () =>
+    vi.fn(async (keys: string[], _t: string, hd: any) => {
+      hd.onResults(keys.map((k) => (k === 'bad/one' ? { key: k, status: 'unknown', reason: 'not-found' } : ok(k))));
+      hd.onProgress(keys.length, keys.length);
+      return { outcome: 'done' as const, rateLimited: false };
+    });
+
+  it('C1/C2/C5: second run fetches only misses; failures not cached', async () => {
+    const cache = memCache();
+    const ra = analysis();
+    const first = run({ cache, runAnalysis: ra as any }, ['a/b', 'bad/one']);
+    await first.go();
+    const rb = analysis();
+    const second = run({ cache, runAnalysis: rb as any }, ['a/b', 'bad/one', 'c/d']);
+    await second.go();
+    expect(rb.mock.calls[0]![0]).toEqual(['bad/one', 'c/d']);
+    const progress = second.f.posted.filter((m) => m.type === 'progress') as any[];
+    expect(progress.map((p) => [p.done, p.total])).toEqual([[1, 3], [3, 3]]);
+    const third = run({ cache, runAnalysis: vi.fn(async () => ({ outcome: 'done' as const, rateLimited: false })) as any }, ['a/b', 'c/d']);
+    await third.go();
+    expect(third.deps.runAnalysis).not.toHaveBeenCalled();
+    expect(third.f.posted.map((m) => m.type)).toEqual(['settings', 'results', 'progress', 'end']);
+  });
+  it('C3: expired entry is refetched', async () => {
+    let t = 0;
+    const store: Record<string, unknown> = {};
+    const cache = createCache({
+      get: async (k) => (k === null ? { ...store } : Object.fromEntries(k.filter((x) => x in store).map((x) => [x, store[x]]))),
+      set: async (i) => void Object.assign(store, i),
+      remove: async () => {},
+    }, () => t);
+    await run({ cache, runAnalysis: analysis() as any }, ['a/b']).go();
+    t = 25 * 3_600_000;
+    const ra = analysis();
+    await run({ cache, runAnalysis: ra as any }, ['a/b']).go();
+    expect(ra).toHaveBeenCalledOnce();
+  });
+  it('C4: cacheHours 0 never touches the cache', async () => {
+    const cache = { get: vi.fn(), set: vi.fn(), clear: vi.fn() };
+    const ra = analysis();
+    await run({ cache: cache as any, runAnalysis: ra as any, readSettings: vi.fn(async () => ({ ...withPat, cacheHours: 0 })) }, ['a/b']).go();
+    expect(ra).toHaveBeenCalledOnce();
+    expect(cache.get).not.toHaveBeenCalled();
+    expect(cache.set).not.toHaveBeenCalled();
+  });
+  it('C6: storage failure runs uncached', async () => {
+    const ra = analysis();
+    const r = run({ cache: memCache(true), runAnalysis: ra as any }, ['a/b']);
+    await r.go();
+    expect(ra).toHaveBeenCalledOnce();
+    expect(r.f.posted.at(-1)!.type).toBe('end');
+  });
+  it('C7: contributors served from cache, null not cached', async () => {
+    const cache = memCache();
+    const fc = vi.fn(async () => 7);
+    const { h } = setup({ cache, fetchContributors: fc as any });
+    const ask = async () => {
+      const respond = vi.fn();
+      h.onMessage({ type: 'contributors', key: 'o/r' }, good, respond);
+      await vi.waitFor(() => expect(respond).toHaveBeenCalled());
+      return respond.mock.calls[0]![0];
+    };
+    expect(await ask()).toEqual({ count: 7 });
+    expect(await ask()).toEqual({ count: 7 });
+    expect(fc).toHaveBeenCalledOnce();
+    const nul = vi.fn(async () => null);
+    const s2 = setup({ cache: memCache(), fetchContributors: nul as any });
+    for (let i = 0; i < 2; i++) {
+      const respond = vi.fn();
+      s2.h.onMessage({ type: 'contributors', key: 'o/r' }, good, respond);
+      await vi.waitFor(() => expect(respond).toHaveBeenCalled());
+    }
+    expect(nul).toHaveBeenCalledTimes(2);
   });
 });
 

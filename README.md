@@ -16,7 +16,7 @@ On an awesome-list page you click **Analyze**. The extension then marks every Gi
 - **Summary bar** with counts per class and the run duration.
 - **Entry hiding**: for health (from Aging or Dead), popularity (up to ★ to ★★★★), and links that were not analyzed, choose show, dim, or hide. The strongest rule wins, changes apply to open pages at once, and hidden entries stay in the page DOM.
 - **Status bar**: an "Extension settings" link in the page's status bar opens this page.
-- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, and entry hiding. Changes to these settings update already-analyzed pages immediately, with no new run.
+- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, entry hiding, and how many hours GitHub results are cached (default 24, 0 = off) with a Clear cache button. Changes to these settings update already-analyzed pages immediately, with no new run.
 - **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repo pages.
 
 On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed". Re-running replaces the previous markers.
@@ -79,7 +79,7 @@ Built with [WXT](https://wxt.dev/), TypeScript (strict), and no UI framework.
 | `entrypoints/github.content.ts` | Content script on github.com: the Analyze button. |
 | `entrypoints/inject.content.ts` | Content script for runs started from the toolbar on other pages. |
 | `entrypoints/options/` | Settings page (plain HTML and TypeScript). |
-| `lib/` | Shared modules, each with its Vitest tests beside it: `extract` (links to repos), `classify` (signals and settings to verdict), `github` (API client), `settings`, `messages` (types), `page`, `button`, `sender`, `validate`. |
+| `lib/` | Shared modules, each with its Vitest tests beside it: `extract` (links to repos), `classify` (signals and settings to verdict), `github` (API client), `cache` (timed storage of GitHub results), `settings`, `messages` (types), `page`, `button`, `sender`, `validate`. |
 | `tests/fixtures/` | HTML fixture pages used by the tests. |
 | `scripts/release-firefox.sh` | Signed Firefox release. |
 

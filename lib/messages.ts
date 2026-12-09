@@ -36,6 +36,7 @@ export type Settings = {
   popularity: { thresholds: [number, number, number, number] };
   showStarCounts: boolean;
   hiding: Hiding;
+  cacheHours: number;
 };
 
 export const SETTINGS_KEY = 'ala:settings';
@@ -52,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
     popularity: { mode: 'show', upTo: 1 },
     notAnalyzed: { mode: 'show' },
   },
+  cacheHours: 24,
 };
 
 export type ClientMessage = { type: 'start'; repos: string[] };
