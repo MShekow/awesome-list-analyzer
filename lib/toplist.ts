@@ -3,6 +3,7 @@ import type { RepoResult, Settings, Verdict } from './messages';
 
 export type ToplistRow = {
   key: string;
+  description: string | null;
   url: string;
   analyzed: boolean;
   health: Verdict['health'];
@@ -14,7 +15,7 @@ export type ToplistRow = {
   release: { tag: string; publishedAt: string } | null;
 };
 
-export type SortKey = 'repo' | 'health' | 'stars' | 'lastCommit' | 'openIssues' | 'openPRs' | 'release';
+export type SortKey = 'repo' | 'health' | 'stars' | 'lastCommit' | 'openIssues' | 'openPRs' | 'release' | 'description';
 export type Sort = { key: SortKey; dir: 'asc' | 'desc' };
 
 export const DEFAULT_SORT: Sort = { key: 'stars', dir: 'desc' };
@@ -27,25 +28,29 @@ export const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'openIssues', label: 'Open issues', numeric: true },
   { key: 'openPRs', label: 'Open PRs', numeric: true },
   { key: 'release', label: 'Latest release', numeric: false },
+  { key: 'description', label: 'Description', numeric: false },
 ];
 
 const HEALTH_RANK = { healthy: 0, aging: 1, dead: 2, unknown: 3 } as const;
 
-export function buildRows(results: Iterable<RepoResult>, settings: Settings, now: Date): ToplistRow[] {
+export function buildRows(
+  results: Iterable<RepoResult>, settings: Settings, now: Date, descriptions: ReadonlyMap<string, string | null> = new Map(),
+): ToplistRow[] {
   const rows: ToplistRow[] = [];
   for (const r of results) {
     const url = `https://github.com/${r.key}`;
+    const description = descriptions.get(r.key) ?? null;
     if (r.status === 'ok') {
       const s = r.signals;
       rows.push({
-        key: r.key, url, analyzed: true, health: classify(s, settings, now).health,
+        key: r.key, description, url, analyzed: true, health: classify(s, settings, now).health,
         stars: s.stars, lastCommit: s.lastCommit,
         lastCommitDays: s.lastCommit ? Math.max(0, Math.floor((now.getTime() - new Date(s.lastCommit).getTime()) / 86_400_000)) : null, openIssues: s.openIssues, openPRs: s.openPRs,
         release: s.latestRelease,
       });
     } else {
       rows.push({
-        key: r.key, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null, lastCommitDays: null,
+        key: r.key, description, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null, lastCommitDays: null,
         openIssues: null, openPRs: null, release: null,
       });
     }
@@ -62,6 +67,7 @@ function value(row: ToplistRow, key: SortKey): string | number | null {
     case 'openIssues': return row.openIssues;
     case 'openPRs': return row.openPRs;
     case 'release': return row.release?.publishedAt ?? null;
+    case 'description': return row.description?.toLowerCase() ?? null;
   }
 }
 
@@ -177,6 +183,7 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
       cell(n(r.openIssues), 'ala-num');
       cell(n(r.openPRs), 'ala-num');
       cell(r.release ? `${r.release.tag} (${r.release.publishedAt.slice(0, 10)})` : '–');
+      cell(r.description ?? '–', 'ala-desc');
       tbody.append(row);
     }
     table.append(thead, tbody);

@@ -3,7 +3,7 @@ import { classify } from './classify';
 import { entryMode, normalizeHiding } from './hiding';
 import { formatStars, levelRangeText } from './format';
 import { buildRows, openToplist, type ToplistHandle } from './toplist';
-import { extractLinks, findScope, repoKey } from './extract';
+import { entryDescription, extractLinks, findScope, repoKey } from './extract';
 import {
   DEFAULT_SETTINGS, PORT_NAME, SETTINGS_KEY,
   type ClientMessage, type ContributorsResponse, type HealthSignals, type RepoResult,
@@ -77,6 +77,7 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-table th,.ala-table td{padding:6px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--ala-border)}
 .ala-table th{position:sticky;top:0;background:var(--ala-surface)}
 .ala-table td a{color:var(--ala-accent)}
+.ala-table td.ala-desc{white-space:normal;min-width:260px;max-width:420px;color:var(--ala-muted)}
 .ala-table .ala-num{text-align:right;font-variant-numeric:tabular-nums}
 .ala-sort{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .ala-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
@@ -260,6 +261,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   const bar = showBar(scope, doc);
   const links = extractLinks(doc, loc);
   const byRepo = new Map<string, HTMLAnchorElement[]>();
+  const descriptions = new Map<string, string | null>();
   const linksPerLi = new Map<Element, number>();
   const counts = { healthy: 0, aging: 0, dead: 0, unknown: 0, notAnalyzed: 0 };
   for (const { el: a } of links) {
@@ -276,6 +278,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
     } else {
       const k = repoKey(repo);
       byRepo.set(k, [...(byRepo.get(k) ?? []), a]);
+      if (!descriptions.get(k)) descriptions.set(k, entryDescription(a));
     }
   }
   if (!byRepo.size) {
@@ -310,7 +313,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   let resultMarkers: HTMLElement[] = [];
   let lastEnd: Extract<ServerMessage, { type: 'end' }> | null = null;
   let toplist: ToplistHandle | null = null;
-  const rows = () => buildRows(results.values(), settings, now);
+  const rows = () => buildRows(results.values(), settings, now, descriptions);
 
   const apply = (r: RepoResult) => {
     results.set(r.key, r);

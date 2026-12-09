@@ -53,3 +53,20 @@ export function extractLinks(doc: Document, loc: { hostname: string; href: strin
   }
   return out;
 }
+
+// The text after a link inside its list item, minus the separator ("- ", "– ", ": ").
+export function entryDescription(a: Element): string | null {
+  if (!a.closest('li')) return null;
+  let text = '';
+  for (let n = a.nextSibling; n; n = n.nextSibling) {
+    if (n.nodeType === 3) text += n.textContent ?? '';
+    else if (n.nodeType === 1) {
+      const e = n as Element;
+      if (e.hasAttribute('data-ala')) continue;
+      if (e.matches('a, ul, ol, li')) break;
+      text += e.textContent ?? '';
+    }
+  }
+  const out = text.replace(/\s+/g, ' ').replace(/^[\s\-–—:·|]+/, '').trim();
+  return out || null;
+}

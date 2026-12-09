@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { extractLinks, parseRepoUrl, repoKey } from './extract';
+import { entryDescription, extractLinks, parseRepoUrl, repoKey } from './extract';
 
 const html = readFileSync(resolve(process.cwd(), 'tests/fixtures/readme.html'), 'utf8');
 beforeEach(() => { document.documentElement.innerHTML = html; });
@@ -30,5 +30,24 @@ describe('extractLinks', () => {
     const l = extractLinks(document, { hostname: 'example.org', href: 'https://example.org/' });
     expect(l.every((x) => x.repo)).toBe(true);
     expect(l.length).toBe(3);
+  });
+});
+
+describe('entryDescription', () => {
+  const first = (inner: string) => {
+    document.body.innerHTML = inner;
+    return document.querySelector('a')!;
+  };
+  it('returns the text after the link without its separator', () => {
+    expect(entryDescription(first('<ul><li><a href="#">x</a> - A <em>fast</em> thing.</li></ul>'))).toBe('A fast thing.');
+    expect(entryDescription(first('<ul><li><a href="#">x</a>: Thing</li></ul>'))).toBe('Thing');
+  });
+  it('stops at the next link or a nested list, and ignores extension markers', () => {
+    expect(entryDescription(first('<ul><li><a href="#">x</a><span data-ala="ok">★</span> – One <a href="#">y</a> two</li></ul>'))).toBe('One');
+    expect(entryDescription(first('<ul><li><a href="#">x</a><ul><li>child</li></ul></li></ul>'))).toBeNull();
+  });
+  it('returns null outside a list item or with no text', () => {
+    expect(entryDescription(first('<p><a href="#">x</a> - text</p>'))).toBeNull();
+    expect(entryDescription(first('<ul><li><a href="#">x</a></li></ul>'))).toBeNull();
   });
 });

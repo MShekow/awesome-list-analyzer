@@ -95,10 +95,16 @@ describe('openToplist', () => {
   it('shows columns in the agreed order and last commit as days then date', () => {
     openToplist(document, rows([ok('a/a', 1234, { lastCommit: '2026-12-04T00:00:00Z' })]));
     expect([...document.querySelectorAll('th')].map((t) => t.textContent?.replace(/ [▲▼]/, ''))).toEqual(
-      ['Repo', 'Stars', 'Last commit', 'Health', 'Open issues', 'Open PRs', 'Latest release'],
+      ['Repo', 'Stars', 'Last commit', 'Health', 'Open issues', 'Open PRs', 'Latest release', 'Description'],
     );
     const cells = [...document.querySelectorAll('tbody td')].map((t) => t.textContent);
     expect(cells.slice(0, 4)).toEqual(['a/a', '1,234', '5 days (2026-12-04)', 'Healthy']);
+  });
+
+  it('shows the description from the page entry, or a dash', () => {
+    const d = new Map([['a/a', 'A fast thing.']]);
+    openToplist(document, buildRows([ok('a/a', 1), ok('b/b', 1)], DEFAULT_SETTINGS, NOW, d));
+    expect([...document.querySelectorAll('td.ala-desc')].map((t) => t.textContent)).toEqual(['A fast thing.', '–']);
   });
 
   it('update re-renders with new rows', () => {
