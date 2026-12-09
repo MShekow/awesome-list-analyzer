@@ -94,11 +94,11 @@ describe('openToplist', () => {
 
   it('shows columns in the agreed order and last commit as days then date', () => {
     openToplist(document, rows([ok('a/a', 1234, { lastCommit: '2026-12-04T00:00:00Z' })]));
-    expect([...document.querySelectorAll('th')].map((t) => t.textContent?.replace(/ [▲▼]/, ''))).toEqual(
+    expect([...document.querySelectorAll('th')].map((t) => t.textContent?.replace(/\s*[▲▼↕]/, ''))).toEqual(
       ['Repo', 'Description', 'Stars', 'Last commit', 'Health', 'Open issues', 'Open PRs', 'Latest release'],
     );
     const cells = [...document.querySelectorAll('tbody td')].map((t) => t.textContent);
-    expect(cells.slice(0, 5)).toEqual(['a/a', '–', '1,234', '5 days (2026-12-04)', 'Healthy']);
+    expect(cells.slice(0, 5)).toEqual(['a/a', '–', '1,234', '5 days (2026-12-04)', '✓ Healthy']);
   });
 
   it('shows the description from the page entry, or a dash', () => {
@@ -127,6 +127,28 @@ describe('openToplist', () => {
     const dim = { ...on, hiding: { ...hiding, health: { mode: 'dim' as const, from: 'aging' as const } } };
     openToplist(document, buildRows(data, dim, NOW));
     expect(document.querySelectorAll('tbody tr.ala-dimmed')).toHaveLength(2);
+  });
+
+  it('shows the count in the title and an empty state with a settings link when everything is hidden', () => {
+    const hide = { ...DEFAULT_SETTINGS, hidingAppliesToToplist: true, hiding: { ...DEFAULT_SETTINGS.hiding, health: { mode: 'hide' as const, from: 'aging' as const } } };
+    let opened = 0;
+    openToplist(document, buildRows([ok('a/a', 1, { archived: true }), ok('b/b', 1, { archived: true })], hide, NOW), undefined, () => opened++);
+    expect(document.querySelector('.ala-bar-title')?.textContent).toBe('Toplist · 0 repos (2 hidden)');
+    expect(document.querySelector('td.ala-empty')?.textContent).toContain('All 2 repos are hidden');
+    document.querySelector<HTMLElement>('td.ala-empty a')!.click();
+    expect(opened).toBe(1);
+  });
+
+  it('reports the shown count and right-aligns numeric headers', () => {
+    openToplist(document, rows([ok('a/a', 1), ok('b/b', 1)]));
+    expect(document.querySelector('.ala-bar-title')?.textContent).toBe('Toplist · 2 repos');
+    expect([...document.querySelectorAll('th.ala-num')].map((t) => t.textContent?.replace(/\s*[▲▼↕]/, ''))).toEqual(['Stars', 'Open issues', 'Open PRs']);
+  });
+
+  it('marks idle columns with a sort hint and the active one with an arrow', () => {
+    openToplist(document, rows([ok('a/a', 1)]));
+    expect(document.querySelectorAll('.ala-arrow-idle')).toHaveLength(7);
+    expect(document.querySelector('th[aria-sort="descending"] .ala-arrow')?.textContent).toBe('▼');
   });
 
   it('condenses long descriptions to 10 words and keeps the full text as a tooltip', () => {

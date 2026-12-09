@@ -122,9 +122,9 @@ describe('runOnPage', () => {
     emit({ type: 'results', items: [signals('foo/bar')] });
     emit({ type: 'end', durationMs: 1, rateLimited: false });
     document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
-    expect(document.querySelector('.ala-table tbody td:nth-child(5)')?.textContent).toBe('Healthy');
+    expect(document.querySelector('.ala-table tbody td:nth-child(5)')?.textContent).toBe('✓ Healthy');
     h.changed.forEach((l) => l({ 'ala:settings': { newValue: { health: { healthyMaxDays: -5, agingMaxDays: -5 } } } }, 'local'));
-    expect(document.querySelector('.ala-table tbody td:nth-child(5)')?.textContent).toBe('Dead');
+    expect(document.querySelector('.ala-table tbody td:nth-child(5)')?.textContent).toBe('✕ Dead');
     document.querySelector<HTMLElement>('.ala-modal-close')!.click();
     expect(document.activeElement).toBe(document.querySelector('[data-ala="toplist-button"]'));
   });
@@ -135,8 +135,9 @@ describe('runOnPage', () => {
     emit({ type: 'results', items: [deadSignals('foo/bar')] });
     emit({ type: 'end', durationMs: 1, rateLimited: false });
     document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
-    expect(document.querySelectorAll('.ala-table tbody tr')).toHaveLength(0);
+    expect(document.querySelector('.ala-table td.ala-empty')).not.toBeNull();
     h.changed.forEach((l) => l({ 'ala:settings': { newValue: { ...DEFAULT, hidingAppliesToToplist: false, hiding: hid({ health: { mode: 'hide', from: 'dead' } }) } } }, 'local'));
+    expect(document.querySelector('.ala-table td.ala-empty')).toBeNull();
     expect(document.querySelectorAll('.ala-table tbody tr')).toHaveLength(1);
   });
 

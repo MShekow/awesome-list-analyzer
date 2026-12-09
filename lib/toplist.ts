@@ -117,7 +117,11 @@ export type ToplistHandle = {
   close(): void;
 };
 
-export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?: HTMLElement): ToplistHandle {
+const HEALTH_ICON = { healthy: '✓', aging: '◐', dead: '✕', unknown: '?' } as const;
+
+export function openToplist(
+  doc: Document, initial: ToplistRow[], initialOpener?: HTMLElement, openSettings?: () => void,
+): ToplistHandle {
   let rows = initial;
   let sort = DEFAULT_SORT;
   let opener = initialOpener;
@@ -143,7 +147,8 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
   const closeBtn = text('button', 'ala-modal-close', '×');
   closeBtn.setAttribute('type', 'button');
   closeBtn.setAttribute('aria-label', 'Close');
-  head.append(text('span', 'ala-bar-title', 'Toplist'), closeBtn);
+  const title = text('span', 'ala-bar-title', 'Toplist');
+  head.append(title, closeBtn);
   const scroll = doc.createElement('div');
   scroll.className = 'ala-modal-body';
   const table = doc.createElement('table');
@@ -158,9 +163,11 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
     for (const c of COLUMNS) {
       const th = doc.createElement('th');
       th.setAttribute('scope', 'col');
+      if (c.numeric) th.className = 'ala-num';
       const active = sort.key === c.key;
       th.setAttribute('aria-sort', active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
-      const b = text('button', 'ala-sort', c.label + (active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''));
+      const b = text('button', 'ala-sort', c.label);
+      b.append(text('span', active ? 'ala-arrow' : 'ala-arrow ala-arrow-idle', active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'));
       b.setAttribute('type', 'button');
       b.addEventListener('click', () => {
         sort = nextSort(sort, c.key);
@@ -173,6 +180,24 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
     const thead = doc.createElement('thead');
     thead.append(tr);
     const tbody = doc.createElement('tbody');
+    const hidden = rows.filter((r) => r.mode === 'hide').length;
+    const shown = rows.length - hidden;
+    title.textContent = `Toplist · ${shown} ${shown === 1 ? 'repo' : 'repos'}${hidden ? ` (${hidden} hidden)` : ''}`;
+    if (!shown) {
+      const row = doc.createElement('tr');
+      const td = doc.createElement('td');
+      td.colSpan = COLUMNS.length;
+      td.className = 'ala-empty';
+      td.append(`All ${hidden} ${hidden === 1 ? 'repo is' : 'repos are'} hidden by your entry hiding rules. `);
+      if (openSettings) {
+        const a = text('a', '', 'Open settings') as HTMLAnchorElement;
+        a.href = '#';
+        a.addEventListener('click', (e) => { e.preventDefault(); openSettings(); });
+        td.append(a);
+      }
+      row.append(td);
+      tbody.append(row);
+    }
     for (const r of sortRows(rows, sort)) {
       if (r.mode === 'hide') continue;
       const row = doc.createElement('tr');
@@ -196,7 +221,9 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
       cell(r.lastCommit && r.lastCommitDays != null
         ? ageText(r.lastCommitDays, r.lastCommit)
         : '–');
-      cell(r.analyzed ? r.health[0]!.toUpperCase() + r.health.slice(1) : 'Not fetched');
+      const label = r.analyzed ? r.health[0]!.toUpperCase() + r.health.slice(1) : 'Not fetched';
+      const pill = text('span', `ala-pill ala-${r.health}`, `${r.analyzed ? HEALTH_ICON[r.health] : '?'} ${label}`);
+      cell(pill);
       cell(n(r.openIssues), 'ala-num');
       cell(n(r.openPRs), 'ala-num');
       cell(r.release && r.releaseDays != null

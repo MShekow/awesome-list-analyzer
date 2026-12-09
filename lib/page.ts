@@ -71,7 +71,8 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-modal-backdrop{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
 .ala-modal{display:flex;flex-direction:column;width:90vw;max-height:85vh;color:var(--ala-fg);background:var(--ala-bg);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:inherit;font-size:14px}
 .ala-modal-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--ala-border)}
-.ala-modal-close{border:0;background:none;color:var(--ala-muted);font-size:22px;line-height:1;cursor:pointer}
+.ala-modal-close{border:0;background:none;color:var(--ala-muted);font-size:22px;line-height:1;padding:8px 12px;margin:-8px -12px -8px 0;border-radius:6px;cursor:pointer}
+.ala-modal-close:hover{color:var(--ala-fg)}
 .ala-modal-body{overflow:auto}
 .ala-table{width:100%;border-collapse:collapse}
 .ala-table th,.ala-table td{padding:6px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--ala-border)}
@@ -80,6 +81,12 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-table td.ala-desc{white-space:normal;min-width:260px;color:var(--ala-muted)}
 .ala-table .ala-num{text-align:right;font-variant-numeric:tabular-nums}
 .ala-sort{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.ala-sort:hover{text-decoration:underline}
+.ala-arrow{display:inline-block;width:1.2em;text-align:center;font-size:11px}
+.ala-arrow-idle{opacity:.35}
+.ala-sort:hover .ala-arrow-idle{opacity:.7}
+.ala-table th.ala-num{text-align:right}
+.ala-table td.ala-empty{padding:24px 12px;text-align:center;white-space:normal;color:var(--ala-muted)}
 .ala-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
 .ala-dimmed a:not(.ala-pill),a.ala-dimmed{opacity:.45}
 .ala-dimmed .ala-pill-label{opacity:.45}
@@ -379,7 +386,7 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       const tl = el(doc, 'button', 'toplist-button', 'ala-pill ala-toplist', 'Toplist') as HTMLButtonElement;
       tl.type = 'button';
       tl.addEventListener('click', () => {
-        if (!toplist?.isOpen()) toplist = openToplist(doc, rows(), tl);
+        if (!toplist?.isOpen()) toplist = openToplist(doc, rows(), tl, () => browser.runtime.sendMessage({ type: 'open-settings' }));
       });
       const row = el(doc, 'div', null, 'ala-bar-row');
       row.append(tl);
