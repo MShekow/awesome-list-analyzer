@@ -76,7 +76,7 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-modal-body{overflow:auto}
 .ala-table{width:100%;border-collapse:collapse}
 .ala-table th,.ala-table td{padding:6px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--ala-border)}
-.ala-table th{position:sticky;top:0;background:var(--ala-surface)}
+.ala-table th{position:sticky;top:0;z-index:1;background:var(--ala-surface)}
 .ala-table td a{color:var(--ala-accent)}
 .ala-table td.ala-desc{white-space:normal;min-width:260px;color:var(--ala-muted)}
 .ala-table .ala-num{text-align:right;font-variant-numeric:tabular-nums}
