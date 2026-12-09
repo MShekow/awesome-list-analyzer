@@ -1,0 +1,208 @@
+import { classify } from './classify';
+import type { RepoResult, Settings, Verdict } from './messages';
+
+export type ToplistRow = {
+  key: string;
+  url: string;
+  analyzed: boolean;
+  health: Verdict['health'];
+  stars: number | null;
+  lastCommit: string | null;
+  openIssues: number | null;
+  openPRs: number | null;
+  release: { tag: string; publishedAt: string } | null;
+};
+
+export type SortKey = 'repo' | 'health' | 'stars' | 'lastCommit' | 'openIssues' | 'openPRs' | 'release';
+export type Sort = { key: SortKey; dir: 'asc' | 'desc' };
+
+export const DEFAULT_SORT: Sort = { key: 'stars', dir: 'desc' };
+
+export const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
+  { key: 'repo', label: 'Repo', numeric: false },
+  { key: 'health', label: 'Health', numeric: false },
+  { key: 'stars', label: 'Stars', numeric: true },
+  { key: 'lastCommit', label: 'Last commit', numeric: false },
+  { key: 'openIssues', label: 'Open issues', numeric: true },
+  { key: 'openPRs', label: 'Open PRs', numeric: true },
+  { key: 'release', label: 'Latest release', numeric: false },
+];
+
+const HEALTH_RANK = { healthy: 0, aging: 1, dead: 2, unknown: 3 } as const;
+
+export function buildRows(results: Iterable<RepoResult>, settings: Settings, now: Date): ToplistRow[] {
+  const rows: ToplistRow[] = [];
+  for (const r of results) {
+    const url = `https://github.com/${r.key}`;
+    if (r.status === 'ok') {
+      const s = r.signals;
+      rows.push({
+        key: r.key, url, analyzed: true, health: classify(s, settings, now).health,
+        stars: s.stars, lastCommit: s.lastCommit, openIssues: s.openIssues, openPRs: s.openPRs,
+        release: s.latestRelease,
+      });
+    } else {
+      rows.push({
+        key: r.key, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null,
+        openIssues: null, openPRs: null, release: null,
+      });
+    }
+  }
+  return rows;
+}
+
+function value(row: ToplistRow, key: SortKey): string | number | null {
+  switch (key) {
+    case 'repo': return row.key.toLowerCase();
+    case 'health': return HEALTH_RANK[row.health];
+    case 'stars': return row.stars;
+    case 'lastCommit': return row.lastCommit;
+    case 'openIssues': return row.openIssues;
+    case 'openPRs': return row.openPRs;
+    case 'release': return row.release?.publishedAt ?? null;
+  }
+}
+
+const cmp = (a: string | number, b: string | number) => (a < b ? -1 : a > b ? 1 : 0);
+
+// Rows that could not be fetched always come last, then rows missing the sorted value.
+// Ties break on stars (high first), then repo name.
+export function sortRows(rows: ToplistRow[], sort: Sort): ToplistRow[] {
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    if (a.analyzed !== b.analyzed) return a.analyzed ? -1 : 1;
+    const va = value(a, sort.key);
+    const vb = value(b, sort.key);
+    if ((va == null) !== (vb == null)) return va == null ? 1 : -1;
+    if (va != null && vb != null) {
+      const c = cmp(va, vb);
+      if (c) return c * sign;
+    }
+    const sa = a.stars ?? -1;
+    const sb = b.stars ?? -1;
+    return sb - sa || cmp(a.key.toLowerCase(), b.key.toLowerCase());
+  });
+}
+
+export function nextSort(current: Sort, key: SortKey): Sort {
+  if (current.key === key) return { key, dir: current.dir === 'asc' ? 'desc' : 'asc' };
+  const numeric = COLUMNS.find((c) => c.key === key)!.numeric || key === 'lastCommit' || key === 'release';
+  return { key, dir: numeric ? 'desc' : 'asc' };
+}
+
+export type ToplistHandle = {
+  update(rows: ToplistRow[]): void;
+  setOpener(el: HTMLElement): void;
+  isOpen(): boolean;
+  close(): void;
+};
+
+export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?: HTMLElement): ToplistHandle {
+  let rows = initial;
+  let sort = DEFAULT_SORT;
+  let opener = initialOpener;
+
+  const text = (tag: string, cls: string, t: string) => {
+    const e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    e.textContent = t;
+    return e;
+  };
+
+  const backdrop = doc.createElement('div');
+  backdrop.className = 'ala-modal-backdrop';
+  backdrop.setAttribute('data-ala', 'toplist');
+  const dialog = doc.createElement('div');
+  dialog.className = 'ala-modal';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-label', 'Toplist');
+  dialog.tabIndex = -1;
+  const head = doc.createElement('div');
+  head.className = 'ala-modal-head';
+  const closeBtn = text('button', 'ala-modal-close', '×');
+  closeBtn.setAttribute('type', 'button');
+  closeBtn.setAttribute('aria-label', 'Close');
+  head.append(text('span', 'ala-bar-title', 'Toplist'), closeBtn);
+  const scroll = doc.createElement('div');
+  scroll.className = 'ala-modal-body';
+  const table = doc.createElement('table');
+  table.className = 'ala-table';
+  scroll.append(table);
+  dialog.append(head, scroll);
+  backdrop.append(dialog);
+
+  const render = () => {
+    table.textContent = '';
+    const tr = doc.createElement('tr');
+    for (const c of COLUMNS) {
+      const th = doc.createElement('th');
+      th.setAttribute('scope', 'col');
+      const active = sort.key === c.key;
+      th.setAttribute('aria-sort', active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+      const b = text('button', 'ala-sort', c.label + (active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''));
+      b.setAttribute('type', 'button');
+      b.addEventListener('click', () => {
+        sort = nextSort(sort, c.key);
+        render();
+        table.querySelector<HTMLElement>(`th:nth-child(${COLUMNS.indexOf(c) + 1}) button`)?.focus();
+      });
+      th.append(b);
+      tr.append(th);
+    }
+    const thead = doc.createElement('thead');
+    thead.append(tr);
+    const tbody = doc.createElement('tbody');
+    for (const r of sortRows(rows, sort)) {
+      const row = doc.createElement('tr');
+      const cell = (content: string | Node, cls = '') => {
+        const td = doc.createElement('td');
+        if (cls) td.className = cls;
+        td.append(content);
+        row.append(td);
+      };
+      const a = text('a', '', r.key) as HTMLAnchorElement;
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      cell(a);
+      const n = (v: number | null) => (v == null ? '–' : v.toLocaleString('en-US'));
+      cell(r.analyzed ? r.health[0]!.toUpperCase() + r.health.slice(1) : 'Not fetched');
+      cell(n(r.stars), 'ala-num');
+      cell(r.lastCommit ? r.lastCommit.slice(0, 10) : '–');
+      cell(n(r.openIssues), 'ala-num');
+      cell(n(r.openPRs), 'ala-num');
+      cell(r.release ? `${r.release.tag} (${r.release.publishedAt.slice(0, 10)})` : '–');
+      tbody.append(row);
+    }
+    table.append(thead, tbody);
+  };
+
+  const close = () => {
+    if (!backdrop.isConnected) return;
+    backdrop.remove();
+    if (opener?.isConnected) opener.focus();
+  };
+  closeBtn.addEventListener('click', close);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  dialog.addEventListener('keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Escape') {
+      e.stopPropagation();
+      close();
+    }
+  });
+
+  render();
+  doc.body.append(backdrop);
+  dialog.focus();
+  return {
+    update(next) {
+      rows = next;
+      render();
+      if (!dialog.contains(doc.activeElement)) dialog.focus();
+    },
+    setOpener(el) { opener = el; },
+    isOpen: () => backdrop.isConnected,
+    close,
+  };
+}

@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 import { classify } from './classify';
 import { entryMode, normalizeHiding } from './hiding';
 import { formatStars, levelRangeText } from './format';
+import { buildRows, openToplist, type ToplistHandle } from './toplist';
 import { extractLinks, findScope, repoKey } from './extract';
 import {
   DEFAULT_SETTINGS, PORT_NAME, SETTINGS_KEY,
@@ -65,6 +66,19 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-button{font-family:inherit;font-size:14px;line-height:20px;padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
 .ala-button:disabled{opacity:.7;cursor:default}
 .ala-button:focus-visible{outline:2px solid var(--ala-accent,#5b3df5);outline-offset:2px}
+.ala-toplist{font-family:inherit;font-size:12px;font-weight:600;line-height:18px;padding:0 10px;border:1px solid var(--ala-accent);border-radius:999px;background:none;color:var(--ala-accent);cursor:pointer}
+.ala-toplist:focus-visible,.ala-sort:focus-visible,.ala-modal-close:focus-visible,.ala-modal:focus-visible{outline:2px solid var(--ala-accent);outline-offset:2px}
+.ala-modal-backdrop{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
+.ala-modal{display:flex;flex-direction:column;width:min(960px,92vw);max-height:85vh;color:var(--ala-fg);background:var(--ala-bg);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:inherit;font-size:14px}
+.ala-modal-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--ala-border)}
+.ala-modal-close{border:0;background:none;color:var(--ala-muted);font-size:22px;line-height:1;cursor:pointer}
+.ala-modal-body{overflow:auto}
+.ala-table{width:100%;border-collapse:collapse}
+.ala-table th,.ala-table td{padding:6px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--ala-border)}
+.ala-table th{position:sticky;top:0;background:var(--ala-surface)}
+.ala-table td a{color:var(--ala-accent)}
+.ala-table .ala-num{text-align:right;font-variant-numeric:tabular-nums}
+.ala-sort{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .ala-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
 .ala-dimmed a:not(.ala-pill),a.ala-dimmed{opacity:.45}
 .ala-dimmed .ala-pill-label{opacity:.45}
@@ -295,6 +309,8 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
   const results = new Map<string, RepoResult>();
   let resultMarkers: HTMLElement[] = [];
   let lastEnd: Extract<ServerMessage, { type: 'end' }> | null = null;
+  let toplist: ToplistHandle | null = null;
+  const rows = () => buildRows(results.values(), settings, now);
 
   const apply = (r: RepoResult) => {
     results.set(r.key, r);
@@ -355,6 +371,18 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
     if (m.rateLimited) {
       bar.append(el(doc, 'span', 'warning', 'ala-warning',
         'GitHub rate limit reached. Repos not fetched yet are marked Unknown. Run again later.'));
+    }
+    if (results.size) {
+      const tl = el(doc, 'button', 'toplist-button', 'ala-pill ala-toplist', 'Toplist') as HTMLButtonElement;
+      tl.type = 'button';
+      tl.addEventListener('click', () => {
+        if (!toplist?.isOpen()) toplist = openToplist(doc, rows(), tl);
+      });
+      bar.append(tl);
+      if (toplist?.isOpen()) {
+        toplist.setOpener(tl);
+        toplist.update(rows());
+      }
     }
     bar.append(settingsLink(doc));
   };

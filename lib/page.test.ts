@@ -104,6 +104,31 @@ describe('runOnPage', () => {
     expect(document.querySelector('[data-ala="status"] a')).not.toBeNull();
   });
 
+  it('TL-1/TL-2/TL-5: Toplist button appears only after completion, opens the modal, and a new run removes both', () => {
+    runOnPage(document, loc);
+    emit({ type: 'results', items: [signals('foo/bar')] });
+    expect(document.querySelector('[data-ala="toplist-button"]')).toBeNull();
+    emit({ type: 'end', durationMs: 1, rateLimited: false });
+    document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
+    expect(document.querySelector('[role="dialog"] .ala-table')?.textContent).toContain('foo/bar');
+    h.onMessage.length = 0;
+    runOnPage(document, loc);
+    expect(document.querySelector('[data-ala="toplist-button"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('TL-2: a settings change with the modal open re-renders the table and keeps the opener', () => {
+    runOnPage(document, loc);
+    emit({ type: 'results', items: [signals('foo/bar')] });
+    emit({ type: 'end', durationMs: 1, rateLimited: false });
+    document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
+    expect(document.querySelector('.ala-table tbody td:nth-child(2)')?.textContent).toBe('Healthy');
+    h.changed.forEach((l) => l({ 'ala:settings': { newValue: { health: { healthyMaxDays: -1, agingMaxDays: -1 } } } }, 'local'));
+    expect(document.querySelector('.ala-table tbody td:nth-child(2)')?.textContent).toBe('Dead');
+    document.querySelector<HTMLElement>('.ala-modal-close')!.click();
+    expect(document.activeElement).toBe(document.querySelector('[data-ala="toplist-button"]'));
+  });
+
   it('REQ-09: progress shows "<done> / <total>"', () => {
     runOnPage(document, loc);
     emit({ type: 'progress', done: 0, total: 1 });

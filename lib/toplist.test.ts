@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { buildRows, nextSort, openToplist, sortRows, type ToplistRow } from './toplist';
+import { DEFAULT_SETTINGS, type HealthSignals, type RepoResult } from './messages';
+
+const ok = (key: string, stars: number, extra: Partial<HealthSignals> = {}): RepoResult => ({
+  key, status: 'ok',
+  signals: {
+    resolved: key, archived: false, lastCommit: '2026-12-01T00:00:00Z', stars, openIssues: 1, openPRs: 2,
+    latestRelease: null, ...extra,
+  },
+});
+const failed = (key: string): RepoResult => ({ key, status: 'unknown', reason: 'network' });
+const NOW = new Date('2026-12-09T00:00:00Z');
+const rows = (rs: RepoResult[]) => buildRows(rs, DEFAULT_SETTINGS, NOW);
+const keys = (r: ToplistRow[]) => r.map((x) => x.key);
+
+describe('sortRows', () => {
+  const data = rows([ok('b/b', 50), ok('a/a', 50), ok('c/c', 900), failed('z/z'), ok('d/d', 10, { lastCommit: null })]);
+
+  it('TL-2: default is stars descending, ties by repo name, unfetched last', () => {
+    expect(keys(sortRows(data, { key: 'stars', dir: 'desc' }))).toEqual(['c/c', 'a/a', 'b/b', 'd/d', 'z/z']);
+  });
+
+  it('TL-3: ascending reverses the primary order but unfetched stay last', () => {
+    expect(keys(sortRows(data, { key: 'stars', dir: 'asc' }))).toEqual(['d/d', 'a/a', 'b/b', 'c/c', 'z/z']);
+  });
+
+  it('TL-3: a clicked column is primary, ties break on stars then name', () => {
+    expect(keys(sortRows(data, { key: 'openIssues', dir: 'asc' }))).toEqual(['c/c', 'a/a', 'b/b', 'd/d', 'z/z']);
+  });
+
+  it('TL-4: missing values sort after present ones in both directions', () => {
+    for (const dir of ['asc', 'desc'] as const) {
+      const out = keys(sortRows(data, { key: 'lastCommit', dir }));
+      expect(out.slice(-2)).toEqual(['d/d', 'z/z']);
+    }
+  });
+
+  it('sorts health by severity and repo alphabetically', () => {
+    const h = rows([ok('x/x', 1, { archived: true }), ok('y/y', 1)]);
+    expect(keys(sortRows(h, { key: 'health', dir: 'asc' }))).toEqual(['y/y', 'x/x']);
+    expect(keys(sortRows(h, { key: 'repo', dir: 'desc' }))).toEqual(['y/y', 'x/x']);
+  });
+
+  it('does not mutate its input', () => {
+    const copy = [...data];
+    sortRows(data, { key: 'repo', dir: 'asc' });
+    expect(data).toEqual(copy);
+  });
+});
+
+describe('nextSort', () => {
+  it('toggles direction on the same column and picks a sensible start on a new one', () => {
+    expect(nextSort({ key: 'stars', dir: 'desc' }, 'stars')).toEqual({ key: 'stars', dir: 'asc' });
+    expect(nextSort({ key: 'stars', dir: 'desc' }, 'repo')).toEqual({ key: 'repo', dir: 'asc' });
+    expect(nextSort({ key: 'repo', dir: 'asc' }, 'openPRs')).toEqual({ key: 'openPRs', dir: 'desc' });
+  });
+});
+
+describe('openToplist', () => {
+  beforeEach(() => { document.body.innerHTML = '<button id="o">open</button>'; });
+  const names = () => [...document.querySelectorAll('.ala-table tbody tr td:first-child')].map((t) => t.textContent);
+
+  it('TL-2: opens an accessible dialog with one row per repo', () => {
+    openToplist(document, rows([ok('a/a', 1), failed('b/b')]));
+    expect(document.querySelector('[role="dialog"][aria-modal="true"]')).not.toBeNull();
+    expect(names()).toEqual(['a/a', 'b/b']);
+    expect(document.querySelector('.ala-table a')?.getAttribute('href')).toBe('https://github.com/a/a');
+  });
+
+  it('TL-3: clicking a header sorts and sets aria-sort', () => {
+    openToplist(document, rows([ok('b/b', 1), ok('a/a', 2)]));
+    expect(document.querySelector('th[aria-sort="descending"]')?.textContent).toContain('Stars');
+    document.querySelector<HTMLElement>('th button')!.click();
+    expect(names()).toEqual(['a/a', 'b/b']);
+    expect(document.querySelector('th[aria-sort="ascending"]')?.textContent).toContain('Repo');
+    document.querySelector<HTMLElement>('th button')!.click();
+    expect(names()).toEqual(['b/b', 'a/a']);
+  });
+
+  it('TL-6: close button, backdrop and Escape close it and refocus the opener', () => {
+    const opener = document.getElementById('o')!;
+    for (const how of ['button', 'backdrop', 'escape']) {
+      openToplist(document, rows([ok('a/a', 1)]), opener);
+      if (how === 'button') document.querySelector<HTMLElement>('.ala-modal-close')!.click();
+      if (how === 'backdrop') document.querySelector<HTMLElement>('.ala-modal-backdrop')!.click();
+      if (how === 'escape') {
+        document.querySelector('.ala-modal')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }
+      expect(document.querySelector('.ala-modal-backdrop')).toBeNull();
+      expect(document.activeElement).toBe(opener);
+    }
+  });
+
+  it('update re-renders with new rows', () => {
+    const t = openToplist(document, rows([ok('a/a', 1)]));
+    t.update(rows([ok('n/n', 1)]));
+    expect(names()).toEqual(['n/n']);
+  });
+});
