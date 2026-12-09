@@ -75,10 +75,10 @@ function value(row: ToplistRow, key: SortKey): string | number | null {
     case 'repo': return row.key.toLowerCase();
     case 'health': return HEALTH_RANK[row.health];
     case 'stars': return row.stars;
-    case 'lastCommit': return row.lastCommit;
+    case 'lastCommit': return row.lastCommit?.slice(0, 10) ?? null;
     case 'openIssues': return row.openIssues;
     case 'openPRs': return row.openPRs;
-    case 'release': return row.release?.publishedAt ?? null;
+    case 'release': return row.release?.publishedAt.slice(0, 10) ?? null;
     case 'description': return row.description?.toLowerCase() ?? null;
   }
 }
@@ -86,7 +86,7 @@ function value(row: ToplistRow, key: SortKey): string | number | null {
 const cmp = (a: string | number, b: string | number) => (a < b ? -1 : a > b ? 1 : 0);
 
 // Rows that could not be fetched always come last, then rows missing the sorted value.
-// Ties break on stars (high first), then repo name.
+// Dates compare by calendar day, as displayed. Ties break on stars (high first), then repo name.
 export function sortRows(rows: ToplistRow[], sort: Sort): ToplistRow[] {
   const sign = sort.dir === 'asc' ? 1 : -1;
   return [...rows].sort((a, b) => {

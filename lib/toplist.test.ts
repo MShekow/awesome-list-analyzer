@@ -36,6 +36,17 @@ describe('sortRows', () => {
     }
   });
 
+  it('sorts dates by calendar day so same-day commits tie and fall back to stars', () => {
+    const d = rows([
+      ok('a/a', 10, { lastCommit: '2026-12-09T08:00:00Z' }),
+      ok('b/b', 900, { lastCommit: '2026-12-09T01:00:00Z' }),
+      ok('c/c', 500, { lastCommit: '2026-12-09T20:00:00Z' }),
+      ok('d/d', 5000, { lastCommit: '2026-12-01T20:00:00Z' }),
+    ]);
+    expect(keys(sortRows(d, { key: 'lastCommit', dir: 'desc' }))).toEqual(['b/b', 'c/c', 'a/a', 'd/d']);
+    expect(keys(sortRows(d, { key: 'lastCommit', dir: 'asc' }))).toEqual(['d/d', 'b/b', 'c/c', 'a/a']);
+  });
+
   it('sorts health by severity and repo alphabetically', () => {
     const h = rows([ok('x/x', 1, { archived: true }), ok('y/y', 1)]);
     expect(keys(sortRows(h, { key: 'health', dir: 'asc' }))).toEqual(['y/y', 'x/x']);
