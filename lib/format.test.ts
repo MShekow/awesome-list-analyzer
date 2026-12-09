@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatStars, levelRangeText } from './format';
+import { formatStars, levelRangeText, truncateWords } from './format';
 
 describe('formatStars', () => {
   it.each([
@@ -14,5 +14,13 @@ describe('levelRangeText', () => {
     expect(levelRangeText(1, t)).toBe('Fewer than 100 stars.');
     expect(levelRangeText(3, t)).toBe('1,000 to 9,999 stars.');
     expect(levelRangeText(5, t)).toBe('50,000 stars or more.');
+  });
+});
+
+describe('truncateWords', () => {
+  it('keeps short text and cuts long text to N words plus an ellipsis', () => {
+    expect(truncateWords('a  b c', 10)).toBe('a b c');
+    expect(truncateWords('1 2 3 4 5 6 7 8 9 10', 10)).toBe('1 2 3 4 5 6 7 8 9 10');
+    expect(truncateWords('1 2 3 4 5 6 7 8 9 10 11', 10)).toBe('1 2 3 4 5 6 7 8 9 10…');
   });
 });

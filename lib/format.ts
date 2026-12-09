@@ -12,3 +12,8 @@ export function levelRangeText(level: number, thresholds: readonly number[]): st
   if (idx >= thresholds.length) return `${f(thresholds[thresholds.length - 1]!)} stars or more.`;
   return `${f(thresholds[idx - 1]!)} to ${f(thresholds[idx]! - 1)} stars.`;
 }
+
+export function truncateWords(text: string, max: number): string {
+  const words = text.trim().split(/\s+/);
+  return words.length <= max ? words.join(' ') : `${words.slice(0, max).join(' ')}…`;
+}

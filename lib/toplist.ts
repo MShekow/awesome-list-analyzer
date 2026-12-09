@@ -1,4 +1,5 @@
 import { classify } from './classify';
+import { truncateWords } from './format';
 import type { RepoResult, Settings, Verdict } from './messages';
 
 export type ToplistRow = {
@@ -22,13 +23,13 @@ export const DEFAULT_SORT: Sort = { key: 'stars', dir: 'desc' };
 
 export const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'repo', label: 'Repo', numeric: false },
+  { key: 'description', label: 'Description', numeric: false },
   { key: 'stars', label: 'Stars', numeric: true },
   { key: 'lastCommit', label: 'Last commit', numeric: false },
   { key: 'health', label: 'Health', numeric: false },
   { key: 'openIssues', label: 'Open issues', numeric: true },
   { key: 'openPRs', label: 'Open PRs', numeric: true },
   { key: 'release', label: 'Latest release', numeric: false },
-  { key: 'description', label: 'Description', numeric: false },
 ];
 
 const HEALTH_RANK = { healthy: 0, aging: 1, dead: 2, unknown: 3 } as const;
@@ -174,6 +175,9 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       cell(a);
+      const desc = r.description ? truncateWords(r.description, 10) : '–';
+      cell(desc, 'ala-desc');
+      if (r.description && desc !== r.description) row.lastElementChild!.setAttribute('title', r.description);
       const n = (v: number | null) => (v == null ? '–' : v.toLocaleString('en-US'));
       cell(n(r.stars), 'ala-num');
       cell(r.lastCommit && r.lastCommitDays != null
@@ -183,7 +187,6 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
       cell(n(r.openIssues), 'ala-num');
       cell(n(r.openPRs), 'ala-num');
       cell(r.release ? `${r.release.tag} (${r.release.publishedAt.slice(0, 10)})` : '–');
-      cell(r.description ?? '–', 'ala-desc');
       tbody.append(row);
     }
     table.append(thead, tbody);
