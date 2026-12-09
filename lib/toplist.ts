@@ -14,6 +14,7 @@ export type ToplistRow = {
   openIssues: number | null;
   openPRs: number | null;
   release: { tag: string; publishedAt: string } | null;
+  releaseDays: number | null;
 };
 
 export type SortKey = 'repo' | 'health' | 'stars' | 'lastCommit' | 'openIssues' | 'openPRs' | 'release' | 'description';
@@ -32,6 +33,11 @@ export const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'release', label: 'Latest release', numeric: false },
 ];
 
+const daysAgo = (iso: string, now: Date) =>
+  Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000));
+const ageText = (days: number, iso: string, extra = '') =>
+  `${days} ${days === 1 ? 'day' : 'days'} (${iso.slice(0, 10)}${extra})`;
+
 const HEALTH_RANK = { healthy: 0, aging: 1, dead: 2, unknown: 3 } as const;
 
 export function buildRows(
@@ -46,13 +52,14 @@ export function buildRows(
       rows.push({
         key: r.key, description, url, analyzed: true, health: classify(s, settings, now).health,
         stars: s.stars, lastCommit: s.lastCommit,
-        lastCommitDays: s.lastCommit ? Math.max(0, Math.floor((now.getTime() - new Date(s.lastCommit).getTime()) / 86_400_000)) : null, openIssues: s.openIssues, openPRs: s.openPRs,
+        lastCommitDays: s.lastCommit ? daysAgo(s.lastCommit, now) : null, openIssues: s.openIssues, openPRs: s.openPRs,
         release: s.latestRelease,
+        releaseDays: s.latestRelease ? daysAgo(s.latestRelease.publishedAt, now) : null,
       });
     } else {
       rows.push({
         key: r.key, description, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null, lastCommitDays: null,
-        openIssues: null, openPRs: null, release: null,
+        openIssues: null, openPRs: null, release: null, releaseDays: null,
       });
     }
   }
@@ -181,12 +188,14 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
       const n = (v: number | null) => (v == null ? '–' : v.toLocaleString('en-US'));
       cell(n(r.stars), 'ala-num');
       cell(r.lastCommit && r.lastCommitDays != null
-        ? `${r.lastCommitDays} ${r.lastCommitDays === 1 ? 'day' : 'days'} (${r.lastCommit.slice(0, 10)})`
+        ? ageText(r.lastCommitDays, r.lastCommit)
         : '–');
       cell(r.analyzed ? r.health[0]!.toUpperCase() + r.health.slice(1) : 'Not fetched');
       cell(n(r.openIssues), 'ala-num');
       cell(n(r.openPRs), 'ala-num');
-      cell(r.release ? `${r.release.tag} (${r.release.publishedAt.slice(0, 10)})` : '–');
+      cell(r.release && r.releaseDays != null
+        ? ageText(r.releaseDays, r.release.publishedAt, `, ${r.release.tag}`)
+        : '–');
       tbody.append(row);
     }
     table.append(thead, tbody);

@@ -107,6 +107,13 @@ describe('openToplist', () => {
     expect([...document.querySelectorAll('td.ala-desc')].map((t) => t.textContent)).toEqual(['A fast thing.', '–']);
   });
 
+  it('shows the latest release as days, date and tag', () => {
+    const latestRelease = { tag: 'v1.2.0', publishedAt: '2026-12-08T00:00:00Z' };
+    openToplist(document, rows([ok('a/a', 1, { latestRelease }), ok('b/b', 1)]));
+    const cells = [...document.querySelectorAll('tbody tr')].map((r) => r.children[7]!.textContent);
+    expect(cells).toEqual(['1 day (2026-12-08, v1.2.0)', '–']);
+  });
+
   it('condenses long descriptions to 10 words and keeps the full text as a tooltip', () => {
     const full = 'one two three four five six seven eight nine ten eleven twelve';
     openToplist(document, buildRows([ok('a/a', 1)], DEFAULT_SETTINGS, NOW, new Map([['a/a', full]])));
