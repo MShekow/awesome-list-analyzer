@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildRows, nextSort, openToplist, sortRows, type ToplistRow } from './toplist';
+import { buildRows, nextSort, openToplist, SCROLL_LOCK, sortRows, type ToplistRow } from './toplist';
 import { DEFAULT_SETTINGS, type HealthSignals, type RepoResult } from './messages';
 
 const ok = (key: string, stars: number, extra: Partial<HealthSignals> = {}): RepoResult => ({
@@ -132,7 +132,7 @@ describe('openToplist', () => {
   it('shows the count in the title and an empty state with a settings link when everything is hidden', () => {
     const hide = { ...DEFAULT_SETTINGS, hidingAppliesToToplist: true, hiding: { ...DEFAULT_SETTINGS.hiding, health: { mode: 'hide' as const, from: 'aging' as const } } };
     let opened = 0;
-    openToplist(document, buildRows([ok('a/a', 1, { archived: true }), ok('b/b', 1, { archived: true })], hide, NOW), undefined, () => opened++);
+    openToplist(document, buildRows([ok('a/a', 1, { archived: true }), ok('b/b', 1, { archived: true })], hide, NOW), undefined, { openSettings: () => opened++ });
     expect(document.querySelector('.ala-bar-title')?.textContent).toBe('Toplist · 0 repos (2 hidden)');
     expect(document.querySelector('td.ala-empty')?.textContent).toContain('All 2 repos are hidden');
     document.querySelector<HTMLElement>('td.ala-empty a')!.click();
@@ -151,12 +151,58 @@ describe('openToplist', () => {
     expect(document.querySelector('th[aria-sort="descending"] .ala-arrow')?.textContent).toBe('▼');
   });
 
+  it('locates an entry: closes the modal and calls back; disabled when the entry cannot be shown', () => {
+    const located: string[] = [];
+    openToplist(document, rows([ok('a/a', 2), ok('b/b', 1)]), undefined, {
+      canLocate: (k) => k !== 'b/b',
+      locate: (k) => located.push(k),
+    });
+    const [first, second] = [...document.querySelectorAll<HTMLButtonElement>('.ala-locate')];
+    expect(second!.disabled).toBe(true);
+    first!.click();
+    expect(located).toEqual(['a/a']);
+    expect(document.querySelector('.ala-modal-backdrop')).toBeNull();
+  });
+
+  it('locks page scrolling while open and releases it on close', () => {
+    const t = openToplist(document, rows([ok('a/a', 1)]));
+    expect(document.documentElement.classList.contains(SCROLL_LOCK)).toBe(true);
+    t.close();
+    expect(document.documentElement.classList.contains(SCROLL_LOCK)).toBe(false);
+  });
+
+  it('keeps Tab focus inside the dialog', () => {
+    openToplist(document, rows([ok('a/a', 1)]));
+    const items = [...document.querySelectorAll<HTMLElement>('.ala-modal button, .ala-modal a[href]')];
+    const first = items[0]!;
+    const last = items[items.length - 1]!;
+    const dialog = document.querySelector<HTMLElement>('.ala-modal')!;
+    last.focus();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    last.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    dialog.focus();
+    const back = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+    dialog.dispatchEvent(back);
+    expect(document.activeElement).toBe(last);
+  });
+
   it('condenses long descriptions to 10 words and keeps the full text as a tooltip', () => {
     const full = 'one two three four five six seven eight nine ten eleven twelve';
     openToplist(document, buildRows([ok('a/a', 1)], DEFAULT_SETTINGS, NOW, new Map([['a/a', full]])));
     const td = document.querySelector('td.ala-desc')!;
     expect(td.textContent).toBe('one two three four five six seven eight nine ten…');
-    expect(td.getAttribute('title')).toBe(full);
+    expect(td.querySelector('[title]')).toBeNull();
+    const tip = document.querySelector('[role="tooltip"]')!;
+    expect(tip.classList.contains('ala-show')).toBe(false);
+    const span = td.querySelector<HTMLElement>('.ala-truncated')!;
+    span.dispatchEvent(new Event('focus'));
+    expect(tip.textContent).toBe(full);
+    expect(tip.classList.contains('ala-show')).toBe(true);
+    expect(span.getAttribute('aria-describedby')).toBe(tip.id);
+    span.dispatchEvent(new Event('blur'));
+    expect(tip.classList.contains('ala-show')).toBe(false);
   });
 
   it('update re-renders with new rows', () => {

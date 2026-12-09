@@ -141,6 +141,24 @@ describe('runOnPage', () => {
     expect(document.querySelectorAll('.ala-table tbody tr')).toHaveLength(1);
   });
 
+  it('Toplist Locate scrolls to the entry, flashes it and a new run releases the scroll lock', () => {
+    const scroll = vi.fn();
+    (Element.prototype as any).scrollIntoView = scroll;
+    runOnPage(document, loc);
+    emit({ type: 'results', items: [signals('foo/bar')] });
+    emit({ type: 'end', durationMs: 1, rateLimited: false });
+    document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
+    expect(document.documentElement.classList.contains('ala-scroll-lock')).toBe(true);
+    document.querySelector<HTMLElement>('.ala-locate')!.click();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('a.ala-flash')).not.toBeNull();
+    expect(document.documentElement.classList.contains('ala-scroll-lock')).toBe(false);
+    document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
+    h.onMessage.length = 0;
+    runOnPage(document, loc);
+    expect(document.documentElement.classList.contains('ala-scroll-lock')).toBe(false);
+  });
+
   it('REQ-09: progress shows "<done> / <total>"', () => {
     runOnPage(document, loc);
     emit({ type: 'progress', done: 0, total: 1 });

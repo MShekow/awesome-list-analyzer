@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { classify } from './classify';
 import { entryMode, normalizeHiding } from './hiding';
 import { formatStars, levelRangeText } from './format';
-import { buildRows, openToplist, type ToplistHandle } from './toplist';
+import { buildRows, openToplist, SCROLL_LOCK, type ToplistHandle } from './toplist';
 import { entryDescription, extractLinks, findScope, repoKey } from './extract';
 import {
   DEFAULT_SETTINGS, PORT_NAME, SETTINGS_KEY,
@@ -81,6 +81,17 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-table td.ala-desc{white-space:normal;min-width:260px;color:var(--ala-muted)}
 .ala-table .ala-num{text-align:right;font-variant-numeric:tabular-nums}
 .ala-sort{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+html.ala-scroll-lock{overflow:hidden!important}
+.ala-repo{display:inline-flex;align-items:center;gap:8px}
+.ala-locate{font:inherit;font-size:11px;font-weight:600;line-height:16px;padding:0 8px;border:1px solid var(--ala-border);border-radius:999px;background:none;color:var(--ala-muted);cursor:pointer}
+.ala-locate:hover:not(:disabled){color:var(--ala-accent);border-color:var(--ala-accent)}
+.ala-locate:disabled{opacity:.4;cursor:default}
+.ala-locate:focus-visible,.ala-truncated:focus-visible{outline:2px solid var(--ala-accent);outline-offset:2px}
+.ala-truncated{cursor:help}
+.ala-card.ala-tooltip{position:fixed;margin:0;z-index:2147483647}
+.ala-card.ala-tooltip.ala-show{display:block}
+@keyframes ala-flash{0%,60%{outline-color:var(--ala-accent);background:var(--ala-pop-bg)}100%{outline-color:transparent;background:transparent}}
+.ala-flash{outline:3px solid var(--ala-accent);outline-offset:3px;border-radius:4px;animation:ala-flash 2.4s ease-out forwards}
 .ala-sort:hover{text-decoration:underline}
 .ala-arrow{display:inline-block;width:1.2em;text-align:center;font-size:11px}
 .ala-arrow-idle{opacity:.35}
@@ -107,6 +118,7 @@ function clearMarks(doc: Document) {
     if (n.closest(`[${MARK}="button"], [${MARK}="tip"]`)) return;
     [...n.classList].forEach((c) => c.startsWith('ala-') && n.classList.remove(c));
   });
+  doc.documentElement.classList.remove(SCROLL_LOCK);
   repoEntries = [];
   naEntries = [];
 }
@@ -386,7 +398,20 @@ export function runOnPage(doc: Document = document, loc: Location = location): v
       const tl = el(doc, 'button', 'toplist-button', 'ala-pill ala-toplist', 'Toplist') as HTMLButtonElement;
       tl.type = 'button';
       tl.addEventListener('click', () => {
-        if (!toplist?.isOpen()) toplist = openToplist(doc, rows(), tl, () => browser.runtime.sendMessage({ type: 'open-settings' }));
+        if (!toplist?.isOpen()) toplist = openToplist(doc, rows(), tl, {
+          openSettings: () => browser.runtime.sendMessage({ type: 'open-settings' }),
+          canLocate: (key) => {
+            const a = byRepo.get(key)?.[0];
+            return !!a?.isConnected && !a.closest('.ala-hidden');
+          },
+          locate: (key) => {
+            const a = byRepo.get(key)?.[0];
+            if (!a?.isConnected) return;
+            a.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+            a.classList.add('ala-flash');
+            setTimeout(() => a.classList.remove('ala-flash'), 2400);
+          },
+        });
       });
       const row = el(doc, 'div', null, 'ala-bar-row');
       row.append(tl);

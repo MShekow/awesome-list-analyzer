@@ -119,9 +119,19 @@ export type ToplistHandle = {
 
 const HEALTH_ICON = { healthy: '✓', aging: '◐', dead: '✕', unknown: '?' } as const;
 
+export type ToplistHooks = {
+  openSettings?: () => void;
+  canLocate?: (key: string) => boolean;
+  locate?: (key: string) => void;
+};
+
+export const SCROLL_LOCK = 'ala-scroll-lock';
+const FOCUSABLE = 'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
 export function openToplist(
-  doc: Document, initial: ToplistRow[], initialOpener?: HTMLElement, openSettings?: () => void,
+  doc: Document, initial: ToplistRow[], initialOpener?: HTMLElement, hooks: ToplistHooks = {},
 ): ToplistHandle {
+  const { openSettings } = hooks;
   let rows = initial;
   let sort = DEFAULT_SORT;
   let opener = initialOpener;
@@ -154,10 +164,32 @@ export function openToplist(
   const table = doc.createElement('table');
   table.className = 'ala-table';
   scroll.append(table);
-  dialog.append(head, scroll);
+  const tip = doc.createElement('div');
+  tip.className = 'ala-card ala-tooltip';
+  tip.id = 'ala-toplist-tip';
+  tip.setAttribute('role', 'tooltip');
+  dialog.append(head, scroll, tip);
   backdrop.append(dialog);
 
+  const showTip = (target: HTMLElement, full: string) => {
+    tip.textContent = full;
+    tip.classList.add('ala-show');
+    target.setAttribute('aria-describedby', tip.id);
+    const r = target.getBoundingClientRect();
+    const view = doc.defaultView;
+    const w = view?.innerWidth ?? 1024;
+    const h = view?.innerHeight ?? 768;
+    const left = Math.max(8, Math.min(r.left, w - tip.offsetWidth - 8));
+    const below = r.bottom + 4;
+    const top = below + tip.offsetHeight > h - 8 ? Math.max(8, r.top - tip.offsetHeight - 4) : below;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  };
+  const hideTip = () => tip.classList.remove('ala-show');
+  scroll.addEventListener('scroll', hideTip);
+
   const render = () => {
+    hideTip();
     table.textContent = '';
     const tr = doc.createElement('tr');
     for (const c of COLUMNS) {
@@ -212,10 +244,34 @@ export function openToplist(
       a.href = r.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      cell(a);
+      const repoCell = doc.createElement('span');
+      repoCell.className = 'ala-repo';
+      repoCell.append(a);
+      if (hooks.locate) {
+        const can = hooks.canLocate?.(r.key) ?? true;
+        const loc = text('button', 'ala-locate', 'Locate') as HTMLButtonElement;
+        loc.setAttribute('type', 'button');
+        loc.setAttribute('aria-label', `Show ${r.key} on the page`);
+        loc.disabled = !can;
+        if (!can) loc.title = 'This entry is hidden on the page by your hiding rules.';
+        loc.addEventListener('click', () => {
+          close();
+          hooks.locate!(r.key);
+        });
+        repoCell.append(loc);
+      }
+      cell(repoCell);
       const desc = r.description ? truncateWords(r.description, 10) : '–';
-      cell(desc, 'ala-desc');
-      if (r.description && desc !== r.description) row.lastElementChild!.setAttribute('title', r.description);
+      if (r.description && desc !== r.description) {
+        const full = r.description;
+        const span = text('span', 'ala-truncated', desc);
+        span.tabIndex = 0;
+        span.addEventListener('mouseenter', () => showTip(span, full));
+        span.addEventListener('focus', () => showTip(span, full));
+        span.addEventListener('mouseleave', hideTip);
+        span.addEventListener('blur', hideTip);
+        cell(span, 'ala-desc');
+      } else cell(desc, 'ala-desc');
       const n = (v: number | null) => (v == null ? '–' : v.toLocaleString('en-US'));
       cell(n(r.stars), 'ala-num');
       cell(r.lastCommit && r.lastCommitDays != null
@@ -235,6 +291,7 @@ export function openToplist(
   };
 
   const close = () => {
+    doc.documentElement.classList.remove(SCROLL_LOCK);
     if (!backdrop.isConnected) return;
     backdrop.remove();
     if (opener?.isConnected) opener.focus();
@@ -242,14 +299,29 @@ export function openToplist(
   closeBtn.addEventListener('click', close);
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
   dialog.addEventListener('keydown', (e) => {
-    if ((e as KeyboardEvent).key === 'Escape') {
+    const k = e as KeyboardEvent;
+    if (k.key === 'Escape') {
       e.stopPropagation();
       close();
+    } else if (k.key === 'Tab') {
+      const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const active = doc.activeElement;
+      if (k.shiftKey && (active === first || active === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!k.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 
   render();
   doc.body.append(backdrop);
+  doc.documentElement.classList.add(SCROLL_LOCK);
   dialog.focus();
   return {
     update(next) {
