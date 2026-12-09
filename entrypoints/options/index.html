@@ -10,12 +10,12 @@
     <main>
       <header>
         <h1>Awesome-List Analyzer <img class="logo" src="/icons/48.png" alt="" width="32" height="32" /></h1>
-        <p class="lead">Spot stale and popular projects on awesome lists.</p>
+        <p class="lead">Easily identify popular and healthy projects on awesome-list pages.</p>
       </header>
 
       <section class="card">
         <h2>GitHub token</h2>
-        <p class="hint">A personal access token lets the extension read repo data. It stays on this device.</p>
+        <p class="hint">A GitHub personal access token (without any scopes) which avoids rate limits when Awesome-List Analyzer reads repo data. It stays on this device.</p>
         <label class="field">Personal access token
           <input id="pat" type="password" autocomplete="off" />
         </label>
@@ -68,7 +68,7 @@
           </select>
         </div>
         <label class="check">
-          <input id="hide-toplist" type="checkbox" /> Also apply these rules to the Toplist
+          <input id="hide-toplist" type="checkbox" /> Also apply these rules to the Toplist popup
         </label>
       </section>
 
@@ -80,7 +80,7 @@
         <h3>Popularity levels (stars)</h3>
         <div id="star-rows" class="levels"></div>
         <label class="check">
-          <input id="show-star-counts" type="checkbox" /> Show star counts next to the stars
+          <input id="show-star-counts" type="checkbox" /> Show star counts in the popularity badges
         </label>
         <div class="actions">
           <button id="save-tuning" class="primary">Save thresholds</button>
