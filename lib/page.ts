@@ -69,7 +69,7 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-toplist{font-family:inherit;font-size:12px;font-weight:600;line-height:18px;padding:0 10px;border:1px solid var(--ala-accent);border-radius:999px;background:none;color:var(--ala-accent);cursor:pointer}
 .ala-toplist:focus-visible,.ala-sort:focus-visible,.ala-modal-close:focus-visible,.ala-modal:focus-visible{outline:2px solid var(--ala-accent);outline-offset:2px}
 .ala-modal-backdrop{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
-.ala-modal{display:flex;flex-direction:column;width:min(960px,92vw);max-height:85vh;color:var(--ala-fg);background:var(--ala-bg);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:inherit;font-size:14px}
+.ala-modal{display:flex;flex-direction:column;width:90vw;max-height:85vh;color:var(--ala-fg);background:var(--ala-bg);border:1px solid var(--ala-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:inherit;font-size:14px}
 .ala-modal-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--ala-border)}
 .ala-modal-close{border:0;background:none;color:var(--ala-muted);font-size:22px;line-height:1;cursor:pointer}
 .ala-modal-body{overflow:auto}
@@ -77,7 +77,7 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-table th,.ala-table td{padding:6px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--ala-border)}
 .ala-table th{position:sticky;top:0;background:var(--ala-surface)}
 .ala-table td a{color:var(--ala-accent)}
-.ala-table td.ala-desc{white-space:normal;min-width:260px;max-width:420px;color:var(--ala-muted)}
+.ala-table td.ala-desc{white-space:normal;min-width:260px;color:var(--ala-muted)}
 .ala-table .ala-num{text-align:right;font-variant-numeric:tabular-nums}
 .ala-sort{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .ala-dimmed{color:color-mix(in srgb,currentColor 45%,transparent)}
