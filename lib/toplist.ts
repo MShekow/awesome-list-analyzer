@@ -8,6 +8,7 @@ export type ToplistRow = {
   health: Verdict['health'];
   stars: number | null;
   lastCommit: string | null;
+  lastCommitDays: number | null;
   openIssues: number | null;
   openPRs: number | null;
   release: { tag: string; publishedAt: string } | null;
@@ -20,9 +21,9 @@ export const DEFAULT_SORT: Sort = { key: 'stars', dir: 'desc' };
 
 export const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: 'repo', label: 'Repo', numeric: false },
-  { key: 'health', label: 'Health', numeric: false },
   { key: 'stars', label: 'Stars', numeric: true },
   { key: 'lastCommit', label: 'Last commit', numeric: false },
+  { key: 'health', label: 'Health', numeric: false },
   { key: 'openIssues', label: 'Open issues', numeric: true },
   { key: 'openPRs', label: 'Open PRs', numeric: true },
   { key: 'release', label: 'Latest release', numeric: false },
@@ -38,12 +39,13 @@ export function buildRows(results: Iterable<RepoResult>, settings: Settings, now
       const s = r.signals;
       rows.push({
         key: r.key, url, analyzed: true, health: classify(s, settings, now).health,
-        stars: s.stars, lastCommit: s.lastCommit, openIssues: s.openIssues, openPRs: s.openPRs,
+        stars: s.stars, lastCommit: s.lastCommit,
+        lastCommitDays: s.lastCommit ? Math.max(0, Math.floor((now.getTime() - new Date(s.lastCommit).getTime()) / 86_400_000)) : null, openIssues: s.openIssues, openPRs: s.openPRs,
         release: s.latestRelease,
       });
     } else {
       rows.push({
-        key: r.key, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null,
+        key: r.key, url, analyzed: false, health: 'unknown', stars: null, lastCommit: null, lastCommitDays: null,
         openIssues: null, openPRs: null, release: null,
       });
     }
@@ -167,9 +169,11 @@ export function openToplist(doc: Document, initial: ToplistRow[], initialOpener?
       a.rel = 'noopener noreferrer';
       cell(a);
       const n = (v: number | null) => (v == null ? '–' : v.toLocaleString('en-US'));
-      cell(r.analyzed ? r.health[0]!.toUpperCase() + r.health.slice(1) : 'Not fetched');
       cell(n(r.stars), 'ala-num');
-      cell(r.lastCommit ? r.lastCommit.slice(0, 10) : '–');
+      cell(r.lastCommit && r.lastCommitDays != null
+        ? `${r.lastCommitDays} ${r.lastCommitDays === 1 ? 'day' : 'days'} (${r.lastCommit.slice(0, 10)})`
+        : '–');
+      cell(r.analyzed ? r.health[0]!.toUpperCase() + r.health.slice(1) : 'Not fetched');
       cell(n(r.openIssues), 'ala-num');
       cell(n(r.openPRs), 'ala-num');
       cell(r.release ? `${r.release.tag} (${r.release.publishedAt.slice(0, 10)})` : '–');

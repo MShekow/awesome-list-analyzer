@@ -92,6 +92,15 @@ describe('openToplist', () => {
     }
   });
 
+  it('shows columns in the agreed order and last commit as days then date', () => {
+    openToplist(document, rows([ok('a/a', 1234, { lastCommit: '2026-12-04T00:00:00Z' })]));
+    expect([...document.querySelectorAll('th')].map((t) => t.textContent?.replace(/ [▲▼]/, ''))).toEqual(
+      ['Repo', 'Stars', 'Last commit', 'Health', 'Open issues', 'Open PRs', 'Latest release'],
+    );
+    const cells = [...document.querySelectorAll('tbody td')].map((t) => t.textContent);
+    expect(cells.slice(0, 4)).toEqual(['a/a', '1,234', '5 days (2026-12-04)', 'Healthy']);
+  });
+
   it('update re-renders with new rows', () => {
     const t = openToplist(document, rows([ok('a/a', 1)]));
     t.update(rows([ok('n/n', 1)]));

@@ -122,9 +122,9 @@ describe('runOnPage', () => {
     emit({ type: 'results', items: [signals('foo/bar')] });
     emit({ type: 'end', durationMs: 1, rateLimited: false });
     document.querySelector<HTMLElement>('[data-ala="toplist-button"]')!.click();
-    expect(document.querySelector('.ala-table tbody td:nth-child(2)')?.textContent).toBe('Healthy');
+    expect(document.querySelector('.ala-table tbody td:nth-child(4)')?.textContent).toBe('Healthy');
     h.changed.forEach((l) => l({ 'ala:settings': { newValue: { health: { healthyMaxDays: -1, agingMaxDays: -1 } } } }, 'local'));
-    expect(document.querySelector('.ala-table tbody td:nth-child(2)')?.textContent).toBe('Dead');
+    expect(document.querySelector('.ala-table tbody td:nth-child(4)')?.textContent).toBe('Dead');
     document.querySelector<HTMLElement>('.ala-modal-close')!.click();
     expect(document.activeElement).toBe(document.querySelector('[data-ala="toplist-button"]'));
   });
