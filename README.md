@@ -29,7 +29,7 @@ On github.com the extension reads links from the README only. On other sites it 
 - **Original content preserved:** the extension never deletes original entries from the page.
 - **No telemetry.**
 
-See the full [privacy policy](PRIVACY.md).
+See the full [privacy policy](PRIVACY.md). Firefox shows the token and the page's repo links as required data at install; Firefox 140 or later (Android 142) is required for that built-in consent.
 
 ## Setup
 
