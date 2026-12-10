@@ -33,11 +33,12 @@ vi.mock('wxt/browser', () => ({
 }));
 
 import { runOnPage } from './page';
-import { injectButton } from './button';
+import { injectButton, isAwesomeRepoPage } from './button';
 import { readSettings, writeSettings } from './settings';
 
 const html = readFileSync(resolve(process.cwd(), 'tests/fixtures/readme.html'), 'utf8');
 const loc = { hostname: 'github.com' } as Location;
+const awesome = { pathname: '/sindresorhus/awesome' };
 const signals = (resolved: string) => ({
   status: 'ok' as const,
   key: resolved,
@@ -333,14 +334,14 @@ describe('triage', () => {
   it('REQ-01: button goes into the current GitHub readme header slot', () => {
     document.documentElement.innerHTML =
       '<body><div class="readmeHeaderSlot__ABC123"></div><article class="markdown-body"><ul><li><a href="https://github.com/foo/bar">bar</a></li></ul></article></body>';
-    const b = injectButton(document)!;
+    const b = injectButton(document, awesome)!;
     expect(b.closest('[class*="readmeHeaderSlot"]')).not.toBeNull();
   });
 
   it('REQ-01: button injected once, starts a run, disabled while running', () => {
     document.documentElement.innerHTML = readFileSync(resolve(process.cwd(), 'tests/fixtures/readme-header.html'), 'utf8');
-    const b = injectButton(document)!;
-    expect(injectButton(document)).toBe(b);
+    const b = injectButton(document, awesome)!;
+    expect(injectButton(document, awesome)).toBe(b);
     expect(document.querySelectorAll('button[data-ala="button"]')).toHaveLength(1);
     expect(b.title).toBe('');
     expect(document.getElementById('ala-button-tip')?.textContent).toContain('Analyze repo health');
@@ -348,11 +349,15 @@ describe('triage', () => {
     expect(lines()).toEqual(['ala-card-title', 'ala-card-meaning']);
     b.click();
     expect(b.disabled).toBe(true);
-    expect(b.textContent).toBe('Analyzing…');
+    expect(b.textContent).toBe('Analyzing (may take > 15 seconds)');
+    expect(b.classList.contains('ala-running')).toBe(true);
+    expect(b.firstElementChild!.className).toBe('ala-spinner');
     b.click();
     expect(h.sent).toHaveLength(1);
     emit({ type: 'end', durationMs: 0, rateLimited: false });
     expect(b.disabled).toBe(false);
+    expect(b.textContent).toBe('Analyze');
+    expect(b.classList.contains('ala-running')).toBe(false);
     expect(document.querySelector('button[data-ala="button"]')).toBe(b);
     expect(lines()).toEqual(['ala-card-title', 'ala-card-meaning']);
   });
@@ -393,8 +398,23 @@ describe('triage', () => {
     expect(pp.textContent).toContain('1,000 to 9,999 stars.');
   });
 
+  it('button only on repos whose name starts with "awesome"', () => {
+    document.documentElement.innerHTML = readFileSync(resolve(process.cwd(), 'tests/fixtures/readme-header.html'), 'utf8');
+    for (const pathname of ['/foo/bar', '/sindresorhus', '/', '/awesome/foo', '/foo/my-awesome-list']) {
+      expect(injectButton(document, { pathname })).toBeNull();
+    }
+    expect(document.querySelector('button[data-ala="button"]')).toBeNull();
+    for (const pathname of ['/sindresorhus/awesome', '/foo/Awesome-Python', '/foo/awesome-x/blob/main/README.md']) {
+      expect(isAwesomeRepoPage({ pathname })).toBe(true);
+    }
+    expect(injectButton(document, awesome)).not.toBeNull();
+    expect(injectButton(document, { pathname: '/foo/bar' })).toBeNull();
+    expect(document.querySelector('button[data-ala="button"]')).toBeNull();
+    expect(document.querySelector('.ala-tip')).toBeNull();
+  });
+
   it('REQ-01: no README, no button', () => {
-    expect(injectButton(document)).toBeNull();
+    expect(injectButton(document, awesome)).toBeNull();
   });
 });
 

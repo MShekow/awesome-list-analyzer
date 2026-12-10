@@ -18,7 +18,7 @@ On an awesome-list page you click **Analyze**. The extension then marks every Gi
 - **Entry hiding**: for health (from Aging or Dead), popularity (up to ★ to ★★★★), and links that were not analyzed, choose show, dim, or hide. The strongest rule wins, changes apply to open pages at once, and hidden entries stay in the page DOM.
 - **Status bar**: an "Extension settings" link in the page's status bar opens this page.
 - **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, entry hiding, and how many hours GitHub results are cached (default 24, 0 = off) with a Clear cache button. Changes to these settings update already-analyzed pages immediately, with no new run.
-- **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repo pages.
+- **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repos whose name starts with "awesome". While a run is active the button shows a spinner and reads "Analyzing (may take > 15 seconds)".
 
 On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed". Re-running replaces the previous markers.
 
@@ -39,7 +39,7 @@ pnpm install
 
 ### Create a GitHub token
 
-Create a [personal access token](https://github.com/settings/tokens). The extension only reads public repo data, so a token with no extra scopes is enough. Open the extension's settings page and paste the token there. Without a token, Analyze shows a message linking to settings instead of starting.
+Create a [personal access token](https://github.com/settings/tokens). The extension only reads public repo data, so a token with no extra scopes is enough. The settings page links straight to GitHub's token form at the top. Open the extension's settings page and paste the token there. Without a token, Analyze shows a message linking to settings instead of starting.
 
 ## Development
 

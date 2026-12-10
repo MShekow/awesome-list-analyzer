@@ -63,8 +63,12 @@ html[data-color-mode="dark"]{--ala-fg:#e6edf3;--ala-bg:#0d1117;--ala-healthy-fg:
 .ala-tip .ala-card{left:auto;right:0;width:260px}
 .ala-tip:hover>.ala-card,.ala-tip:focus-within>.ala-card{display:block}
 .ala-card-title{display:block;font-weight:600}
-.ala-button{font-family:inherit;font-size:14px;line-height:20px;padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
+.ala-button{display:inline-flex;white-space:nowrap;align-items:center;gap:8px;font-family:inherit;font-size:14px;line-height:20px;padding:4px 12px;border:0;border-radius:6px;background:var(--ala-accent,#5b3df5);color:#fff;font-weight:600;cursor:pointer}
 .ala-button:disabled{opacity:.7;cursor:default}
+.ala-spinner{display:none;width:12px;height:12px;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ala-spin .8s linear infinite}
+.ala-button.ala-running .ala-spinner{display:inline-block}
+@keyframes ala-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ala-spinner{animation-duration:2.4s}}
 .ala-button:focus-visible{outline:2px solid var(--ala-accent,#5b3df5);outline-offset:2px}
 .ala-toplist{font-family:inherit;font-size:12px;font-weight:600;line-height:18px;padding:0 10px;border:1px solid var(--ala-accent);border-radius:999px;background:none;color:var(--ala-accent);cursor:pointer}
 .ala-toplist:focus-visible,.ala-sort:focus-visible,.ala-modal-close:focus-visible,.ala-modal:focus-visible{outline:2px solid var(--ala-accent);outline-offset:2px}
