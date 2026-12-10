@@ -15,8 +15,8 @@
 
       <section class="card">
         <h2>GitHub token</h2>
-        <p class="token-link"><a href="https://github.com/settings/tokens/new?description=Awesome-List%20Analyzer" target="_blank" rel="noopener noreferrer">Create a GitHub personal access token</a>. No scopes are needed.</p>
-        <p class="hint">A GitHub personal access token (without any scopes) which avoids rate limits when Awesome-List Analyzer reads repo data. It stays on this device.</p>
+        <p class="hint">Because <em>anonymous</em> GitHub API access has a very low rate limit, you <strong>must</strong> configure a GitHub personal access token here so Awesome-List Analyzer can scan the projects without hitting it.</p>
+        <p class="hint"><a href="https://github.com/settings/tokens/new?description=Awesome-List%20Analyzer" target="_blank" rel="noopener noreferrer">Create a personal access token</a>. It does not need any scopes. It stays only in this browser's local storage.</p>
         <label class="field">Personal access token
           <input id="pat" type="password" autocomplete="off" />
         </label>
@@ -29,7 +29,7 @@
 
       <section class="card">
         <h2>Entry hiding</h2>
-        <p class="hint">Choose which entries to dim or hide on the page. If rules disagree, the strongest one wins.</p>
+        <p class="hint">To improve the overview on a long awesome list with many unhealthy projects, you can dim or hide some of the projects. The "Health and popularity" section below explains these two dimensions in more detail. If two hiding rules disagree, the stronger one wins.</p>
         <div class="rule">
           <span class="rule-name">Health</span>
           <select id="hide-health-mode" aria-label="Health display">
@@ -69,13 +69,13 @@
           </select>
         </div>
         <label class="check">
-          <input id="hide-toplist" type="checkbox" /> Also apply these rules to the Toplist popup
+          <input id="hide-toplist" type="checkbox" /> Also apply these rules to the <em>Toplist</em> popup
         </label>
       </section>
 
       <section class="card">
         <h2>Health and popularity</h2>
-        <p class="hint">Saved changes update badges on analyzed pages straight away.</p>
+        <p class="hint">This extension classifies projects along two dimensions: <strong>health</strong> (when was it last updated, 3 bands) and <strong>popularity</strong> (how many stars does it have, 5 bands). Here you can configure the bands' thresholds. Saved changes update badges on analyzed pages straight away.</p>
         <h3>Health thresholds (days since last commit)</h3>
         <div id="health-rows" class="levels"></div>
         <h3>Popularity levels (stars)</h3>
@@ -91,8 +91,8 @@
 
       <section class="card">
         <h2>Cache</h2>
-        <p class="hint">Reuse GitHub results for this many hours before fetching again. 0 turns the cache off.</p>
-        <label class="field">Cache lifetime (hours)
+        <p class="hint">To speed up repeated scans, this extension caches previous results in your browser's local storage. Here you can configure the cache entries' expiration time. Set it to <strong>0</strong> to turn the cache off.</p>
+        <label class="field">Cache expiration time (hours)
           <input id="cache-hours" type="number" min="0" max="720" step="1" />
         </label>
         <div class="actions">
@@ -104,7 +104,7 @@
 
       <section class="card">
         <h2>GitHub access</h2>
-        <p class="hint">Firefox may ask you to allow access to the GitHub API.</p>
+        <p class="hint">This browser extension's background worker needs permission to access <code>api.github.com</code>. Chrome grants this at installation, while Firefox may ask you to allow it. If the status below says off, click <strong>Grant access</strong>.</p>
         <div class="actions">
           <span id="access-status" class="badge"></span>
           <button id="grant-access">Grant access</button>

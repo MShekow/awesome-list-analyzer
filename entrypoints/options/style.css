@@ -49,8 +49,6 @@ h1::before {
 }
 h1 .logo { margin-left: 8px; vertical-align: -6px; }
 .lead { margin: 4px 0 0; color: var(--muted); }
-.token-link { margin: 4px 0 8px; }
-.token-link a { color: var(--accent); font-weight: 600; }
 .card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -61,6 +59,8 @@ h1 .logo { margin-left: 8px; vertical-align: -6px; }
 h2 { margin: 0 0 2px; font-size: 16px; }
 h3 { margin: 20px 0 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .hint { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+.hint a { color: var(--accent); }
+.hint code { font-size: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 input, select {
