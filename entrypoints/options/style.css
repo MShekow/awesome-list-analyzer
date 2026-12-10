@@ -49,7 +49,7 @@ h1::before {
 }
 h1 .logo { margin-left: 8px; vertical-align: -6px; }
 .lead { margin: 4px 0 0; color: var(--muted); }
-.token-link { margin: 8px 0 0; }
+.token-link { margin: 4px 0 8px; }
 .token-link a { color: var(--accent); font-weight: 600; }
 .card {
   background: var(--card);

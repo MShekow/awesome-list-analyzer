@@ -39,7 +39,7 @@ pnpm install
 
 ### Create a GitHub token
 
-Create a [personal access token](https://github.com/settings/tokens). The extension only reads public repo data, so a token with no extra scopes is enough. The settings page links straight to GitHub's token form at the top. Open the extension's settings page and paste the token there. Without a token, Analyze shows a message linking to settings instead of starting.
+Create a [personal access token](https://github.com/settings/tokens). The extension only reads public repo data, so a token with no extra scopes is enough. The token panel on the settings page links straight to GitHub's token form. Open the extension's settings page and paste the token there. Without a token, Analyze shows a message linking to settings instead of starting.
 
 ## Development
 
