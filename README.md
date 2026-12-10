@@ -2,34 +2,36 @@
 
 A Firefox and Chrome extension that analyzes awesome lists to find the most useful projects.
 
-On an awesome-list page you click **Analyze**. The extension then marks every GitHub repo link in place with its health and popularity. You can skip stale projects and shortlist the ones worth a look, for example 20 out of 300 entries in about 2 minutes.
+## Why do I need this?
+
+Awesome lists are a great way to discover projects, guides and other resources about a topic. But because authors only ever _add_ entries, these lists accumulate many aged (or dead) projects. This extension identifies outdated or unpopular projects, saving you the time of checking each one by hand.
+
+## How does it work?
+
+On an awesome-list page you click the extension's **Analyze** button. The extension then scans every GitHub.com repository link it finds on the page and adds a health and popularity badge to each one. In the extension's settings you can configure dimming or hiding of dead or unpopular entries. You can also open a "Toplist" popup with sortable columns to get an overview of the most popular and healthy projects.
+
+The extension needs a GitHub personal access token to fetch repository data; see [Create a GitHub token](#create-a-github-token).
 
 ## Features
 
-- **Health marker** next to each repo link:
-  - **Healthy**: last commit within 89 days.
-  - **Aging**: last commit 90–270 days ago.
-  - **Dead**: archived, or last commit more than 270 days ago.
-  - **Unknown**: the repo could not be fetched, for example because it was not found or the rate limit was hit.
-- **Popularity marker**: one to five stars by repo stars (defaults: ★ under 100, ★★ 100–999, ★★★ 1,000–9,999, ★★★★ 10,000–49,999, ★★★★★ 50,000+). Optionally shows the star count, for example "★★★ (3k)".
-- **Toplist**: after a run completes, a Toplist button in the status bar opens a modal table of every analyzed repo (the entry's description from the page, condensed to 10 words with the full text as a tooltip, stars, last commit as days and date, health, open issues and PRs, latest release as days, date and version). Click a column header to sort; by default it sorts by stars, and ties break on stars and then repo name. Repos that could not be fetched are listed last. The title shows the repo count (and how many are hidden), the health column uses the same colored markers as the page, and when every repo is hidden the table says so with a link to settings. Each repo has a Locate button that closes the table and scrolls to its entry on the page (disabled when your rules hide that entry). Full description text appears in a hover card, the page behind the table does not scroll, and Tab stays inside the table. By default the table ignores the entry hiding rules; a checkbox in the settings applies them to the Toplist too (hidden repos are left out, dimmed ones are faded). The table follows settings changes.
-- **Hover card** with all signals: last commit, stars, open issues and PRs, latest release, and contributor count.
-- **Summary bar** with counts per class and the run duration.
-- **Entry hiding**: for health (from Aging or Dead), popularity (up to ★ to ★★★★), and links that were not analyzed, choose show, dim, or hide. The strongest rule wins, changes apply to open pages at once, and hidden entries stay in the page DOM.
-- **Status bar**: an "Extension settings" link in the page's status bar opens this page.
-- **Settings**: your GitHub token, health limits in days, popularity levels per row with live lower limits, a show-star-counts option, entry hiding, and how many hours GitHub results are cached (default 24, 0 = off) with a Clear cache button. Changes to these settings update already-analyzed pages immediately, with no new run.
-- **Two ways to start a run**: the toolbar icon on any page, or the Analyze button injected beside the README on github.com repos whose name starts with "awesome". While a run is active the button shows a spinner and reads "Analyzing (may take > 15 seconds)".
+- **Starting a run**: either click the extension's icon in the toolbar (works on any page), or the Analyze button injected into the README of github.com repos whose repo name starts with "awesome".
+- **Health marker** badges with 3 categories (healthy, aging, dead) next to each repo link (may also be "unknown" if the repo could not be fetched).
+- **Popularity marker**: badges with 5 levels, optionally shows the star count, for example "★★★ (3k)".
+- **Status bar** with counts per class and the run duration.
+- **Hover card / tooltip** with all signals: last commit, stars, open issues and PRs, latest release, and contributor count.
+- **Toplist**: a Toplist button in the status bar opens a popup table of every analyzed repo. The table contains the entry's description, stars, last commit date, health, open issues and PRs, and latest release date. Columns are sortable; by default it sorts by stars. Each repo has a _Locate_ button that closes the table and scrolls to its entry on the page.
+- **Settings dialog** which lets you configure a (mandatory) GitHub token, the health limits, popularity levels, entry hiding, and caching of previous runs. Changes to these settings update already-analyzed pages immediately, with no new run.
 
-On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed". Re-running replaces the previous markers.
+On github.com the extension reads links from the README only. On other sites it reads all links on the page. Links on github.com that aren't repo links are marked "not analyzed".
 
 ## Privacy and safety
 
 - **Read-only:** the extension sends only read requests to the GitHub API.
-- **Token stays local:** your personal access token is stored in `browser.storage.local` and sent only to `api.github.com`.
+- **Token stays local:** your GitHub personal access token is stored in `browser.storage.local` and sent only to `api.github.com`.
 - **Original content preserved:** the extension never deletes original entries from the page.
 - **No telemetry.**
 
-See the full [privacy policy](PRIVACY.md). Firefox shows the token and the page's repo links as required data at install; Firefox 140 or later (Android 142) is required for that built-in consent.
+See also the full [privacy policy](PRIVACY.md).
 
 ## Setup
 
@@ -108,7 +110,7 @@ Built with [WXT](https://wxt.dev/), TypeScript (strict), and no UI framework.
 | `entrypoints/github.content.ts` | Content script on github.com: the Analyze button. |
 | `entrypoints/inject.content.ts` | Content script for runs started from the toolbar on other pages. |
 | `entrypoints/options/` | Settings page (plain HTML and TypeScript). |
-| `lib/` | Shared modules, each with its Vitest tests beside it: `extract` (links to repos), `classify` (signals and settings to verdict), `github` (API client), `cache` (timed storage of GitHub results), `settings`, `messages` (types), `page`, `toplist` (the Toplist modal and its sorting), `button`, `sender`, `validate`. |
+| `lib/` | Shared modules, each with its Vitest tests beside it: `extract` (links to repos), `classify` (signals and settings to verdict), `github` (API client), `cache` (timed storage of GitHub results), `settings`, `messages` (types), `page`, `toplist` (the Toplist popup and its sorting), `hiding` (show, dim or hide rules per entry), `format` (star counts and level ranges as text), `button`, `sender`, `validate`. |
 | `tests/fixtures/` | HTML fixture pages used by the tests. |
 | `scripts/release-firefox.sh` | Signed unlisted Firefox release. |
 | `scripts/submit-firefox.sh` | Submission to AMO for public listing. |
@@ -116,20 +118,6 @@ Built with [WXT](https://wxt.dev/), TypeScript (strict), and no UI framework.
 | `PRIVACY.md` | Privacy policy. |
 
 The content script handles all page DOM work. It talks to the background over a `runtime.Port` named `ala-run`. The background fetches repo data in batches using the GitHub GraphQL API.
-
-## Project documentation
-
-This project is built with the [BMad Method](https://docs.bmad-method.org/). The planning record for the first epic lives in [`_bmad-output/.archive/epic-ala/`](_bmad-output/.archive/epic-ala/):
-
-- [Epic and requirements](_bmad-output/.archive/epic-ala/epic-ala.md)
-- [Product requirements](_bmad-output/.archive/epic-ala/prd-epic-ala/prd-epic-ala.md)
-- [Technical design](_bmad-output/.archive/epic-ala/arch-epic-ala/arch-epic-ala.md)
-- [UX design](_bmad-output/.archive/epic-ala/ux-epic-ala/ux-epic-ala.md)
-- [Retrospective](_bmad-output/.archive/epic-ala/epic-ala-retrospective.md)
-
-## Non-goals
-
-Caching previous scans, analysis of non-GitHub links, and telemetry are out of scope for now.
 
 ## License
 
