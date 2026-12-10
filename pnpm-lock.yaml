@@ -9,7 +9,7 @@ importers:
   .:
     devDependencies:
       '@wxt-dev/auto-icons':
-        specifier: ^2.0.0
+        specifier: 2.0.0
         version: 2.0.0(@types/node@26.6.11)(wxt@0.21.5(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(rolldown@1.3.4)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))(web-ext@10.9.0(jiti@2.7.0)(supports-color@7.2.0)))
       happy-dom:
         specifier: 21.0.4
