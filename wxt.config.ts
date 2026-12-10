@@ -5,6 +5,20 @@ export default defineConfig({
   modules: ['@wxt-dev/auto-icons'],
   autoIcons: { baseIconPath: resolve('logo.svg'), developmentIndicator: false },
   manifestVersion: 3,
+  zip: {
+    includeSources: [
+      'entrypoints',
+      'lib',
+      'logo.svg',
+      'package.json',
+      'pnpm-lock.yaml',
+      'tsconfig.json',
+      'wxt.config.ts',
+      'README.md',
+      'LICENSE',
+    ],
+    excludeSources: ['**/*.test.ts'],
+  },
   manifest: {
     name: 'Awesome-List Analyzer',
     short_name: 'Awesome Analyzer',

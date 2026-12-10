@@ -1,13 +1,18 @@
 {
   "name": "awesome-list-analyzer",
   "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@11.18.0",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build -b firefox && wxt build -b chrome",
+    "zip": "wxt zip -b chrome",
+    "zip:firefox": "wxt zip -b firefox",
     "release:firefox": "bash scripts/release-firefox.sh",
+    "submit:firefox": "bash scripts/submit-firefox.sh",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare"
