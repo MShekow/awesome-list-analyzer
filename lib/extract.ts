@@ -54,19 +54,32 @@ export function extractLinks(doc: Document, loc: { hostname: string; href: strin
   return out;
 }
 
+const INLINE_WRAPPER = 'strong, b, em, i, u, s, del, mark, code, span';
+
 // The text after a link inside its list item, minus the separator ("- ", "– ", ": ").
+// Reads past inline wrappers around the link, so `**[x](u)** - text` works too.
 export function entryDescription(a: Element): string | null {
   if (!a.closest('li')) return null;
   let text = '';
-  for (let n = a.nextSibling; n; n = n.nextSibling) {
-    if (n.nodeType === 3) text += n.textContent ?? '';
-    else if (n.nodeType === 1) {
-      const e = n as Element;
-      if (e.hasAttribute('data-ala')) continue;
-      if (e.matches('a, ul, ol, li')) break;
-      text += e.textContent ?? '';
+  let from: Element = a;
+  for (;;) {
+    for (let n = from.nextSibling; n; n = n.nextSibling) {
+      if (n.nodeType === 3) text += n.textContent ?? '';
+      else if (n.nodeType === 1) {
+        const e = n as Element;
+        if (e.hasAttribute('data-ala')) continue;
+        if (e.matches('a, ul, ol, li') || e.querySelector('a, ul, ol, li')) return finish(text);
+        text += e.textContent ?? '';
+      }
     }
+    const parent = from.parentElement;
+    if (!parent?.matches(INLINE_WRAPPER)) break;
+    from = parent;
   }
+  return finish(text);
+}
+
+function finish(text: string): string | null {
   const out = text.replace(/\s+/g, ' ').replace(/^[\s\-–—:·|]+/, '').trim();
   return out || null;
 }

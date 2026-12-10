@@ -46,6 +46,18 @@ describe('entryDescription', () => {
     expect(entryDescription(first('<ul><li><a href="#">x</a><span data-ala="ok">★</span> – One <a href="#">y</a> two</li></ul>'))).toBe('One');
     expect(entryDescription(first('<ul><li><a href="#">x</a><ul><li>child</li></ul></li></ul>'))).toBeNull();
   });
+  it('reads past inline wrappers around the link, such as a bold name', () => {
+    expect(entryDescription(first('<ol><li><strong><a href="#">x</a></strong> - A thing.</li></ol>'))).toBe('A thing.');
+    expect(entryDescription(first('<ol><li><strong><a href="#">x</a><span data-ala="ok">★</span></strong> - A thing.</li></ol>'))).toBe('A thing.');
+    expect(entryDescription(first('<ol><li><em><strong><a href="#">x</a></strong></em>: A thing.</li></ol>'))).toBe('A thing.');
+  });
+  it('does not read past a wrapper into a nested list or the next link', () => {
+    expect(entryDescription(first('<ol><li><strong><a href="#">x</a></strong><ul><li>child</li></ul></li></ol>'))).toBeNull();
+    expect(entryDescription(first('<ol><li><strong><a href="#">x</a></strong> - One <a href="#">y</a> two</li></ol>'))).toBe('One');
+  });
+  it('stops at a following link even when that link is wrapped', () => {
+    expect(entryDescription(first('<ol><li><strong><a href="#">x</a></strong> - desc <strong><a href="#">y</a></strong></li></ol>'))).toBe('desc');
+  });
   it('returns null outside a list item or with no text', () => {
     expect(entryDescription(first('<p><a href="#">x</a> - text</p>'))).toBeNull();
     expect(entryDescription(first('<ul><li><a href="#">x</a></li></ul>'))).toBeNull();
