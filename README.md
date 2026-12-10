@@ -29,6 +29,8 @@ On github.com the extension reads links from the README only. On other sites it 
 - **Original content preserved:** the extension never deletes original entries from the page.
 - **No telemetry.**
 
+See the full [privacy policy](PRIVACY.md).
+
 ## Setup
 
 You need [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/).
@@ -48,8 +50,12 @@ Create a [personal access token](https://github.com/settings/tokens). The extens
 | `pnpm dev` | Run the extension in development mode with hot reload (Chrome). |
 | `pnpm dev:firefox` | Same, for Firefox (Manifest V3). |
 | `pnpm build` | Production build for Firefox and Chrome into `.output/`. |
+| `pnpm zip` | Zip the Chrome build for the Chrome Web Store (`.output/*-chrome.zip`). |
+| `pnpm zip:firefox` | Zip the Firefox build and its sources (`.output/*-firefox.zip` and `.output/*-sources.zip`). |
 | `pnpm test` | Run the unit tests (Vitest, with happy-dom). |
 | `pnpm typecheck` | Typecheck the project with `tsc --noEmit`. |
+| `pnpm release:firefox` | Sign an unlisted Firefox build for self-distribution (see below). |
+| `pnpm submit:firefox` | Submit the Firefox build for public listing on AMO (see below). |
 
 ### Load a build manually
 
@@ -58,17 +64,39 @@ After `pnpm build`:
 - **Chrome:** open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `.output/chrome-mv3`.
 - **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `.output/firefox-mv3/manifest.json`. Temporary add-ons are removed when Firefox restarts.
 
-### Signed Firefox release
+### Publishing
 
-To install permanently in Firefox, sign an unlisted build with AMO:
+Bump `version` in `package.json` for every release; the stores reject a version they have already seen. Before submitting, run `pnpm test`, `pnpm typecheck` and `pnpm build`, and load both builds once.
+
+**Chrome Web Store:** run `pnpm zip` and upload `.output/awesome-list-analyzer-<version>-chrome.zip` in the [developer dashboard](https://chrome.google.com/webstore/devconsole). The listing text, permission justifications and privacy answers are in [`store/submission.md`](store/submission.md); the privacy policy is [`PRIVACY.md`](PRIVACY.md).
+
+**Firefox (AMO), listed:** create API keys at <https://addons.mozilla.org/developers/addon/api/key/>, then:
 
 ```sh
 export WEB_EXT_API_KEY=...      # AMO JWT issuer
 export WEB_EXT_API_SECRET=...   # AMO JWT secret
+pnpm submit:firefox --first     # first submission: also creates the listing from store/amo-metadata.json
+pnpm submit:firefox             # every later version
+```
+
+The script builds the extension, zips the sources, and uploads both for review (it does not wait for approval). You can also upload `.output/awesome-list-analyzer-<version>-firefox.zip` and `.output/awesome-list-analyzer-<version>-sources.zip` by hand in the [AMO developer hub](https://addons.mozilla.org/developers/).
+
+**Firefox, self-distributed:** to install permanently without a listing, sign an unlisted build:
+
+```sh
 pnpm release:firefox
 ```
 
-The signed `.xpi` is written to `.output/signed/`. The signing keys must come from the environment. The extension is distributed internally and is not published to a store.
+The signed `.xpi` is written to `.output/signed/`. The signing keys must always come from the environment.
+
+### Build from source
+
+AMO reviewers (and anyone else) can reproduce the Firefox build from the sources zip or a checkout. You need Node.js 22 or later and pnpm 11.18.0 (`corepack enable` picks the right pnpm from `package.json`):
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec wxt build -b firefox   # output: .output/firefox-mv3
+```
 
 ## Project layout
 
@@ -82,7 +110,10 @@ Built with [WXT](https://wxt.dev/), TypeScript (strict), and no UI framework.
 | `entrypoints/options/` | Settings page (plain HTML and TypeScript). |
 | `lib/` | Shared modules, each with its Vitest tests beside it: `extract` (links to repos), `classify` (signals and settings to verdict), `github` (API client), `cache` (timed storage of GitHub results), `settings`, `messages` (types), `page`, `toplist` (the Toplist modal and its sorting), `button`, `sender`, `validate`. |
 | `tests/fixtures/` | HTML fixture pages used by the tests. |
-| `scripts/release-firefox.sh` | Signed Firefox release. |
+| `scripts/release-firefox.sh` | Signed unlisted Firefox release. |
+| `scripts/submit-firefox.sh` | Submission to AMO for public listing. |
+| `store/` | Store submission text: `submission.md` (permission justifications, data disclosure, reviewer notes) and `amo-metadata.json` (AMO listing). |
+| `PRIVACY.md` | Privacy policy. |
 
 The content script handles all page DOM work. It talks to the background over a `runtime.Port` named `ala-run`. The background fetches repo data in batches using the GitHub GraphQL API.
 
@@ -98,4 +129,8 @@ This project is built with the [BMad Method](https://docs.bmad-method.org/). The
 
 ## Non-goals
 
-Caching previous scans, store publication, analysis of non-GitHub links, and telemetry are out of scope for now.
+Caching previous scans, analysis of non-GitHub links, and telemetry are out of scope for now.
+
+## License
+
+[MIT](LICENSE)

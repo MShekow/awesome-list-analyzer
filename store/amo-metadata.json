@@ -1,0 +1,20 @@
+{
+  "slug": "awesome-list-analyzer",
+  "default_locale": "en-US",
+  "name": { "en-US": "Awesome-List Analyzer" },
+  "summary": {
+    "en-US": "Click Analyze on an awesome-list page and every GitHub repo link gets a health and popularity marker, so you can skip dead projects and shortlist the good ones."
+  },
+  "description": {
+    "en-US": "Awesome lists are great, but they are long and full of stale projects. Awesome-List Analyzer marks every GitHub repository link in place with its health and popularity, so you can shortlist, for example, 20 out of 300 entries in a couple of minutes.\n\n**Features**\n\n* Health marker: healthy, aging, dead (archived or no commit for a long time) or unknown\n* Popularity marker: one to five stars by repo stars, with optional star counts\n* Toplist: a sortable table of every analyzed repo (stars, last commit, open issues and PRs, latest release)\n* Hover card with all signals, and a summary bar per run\n* Dim or hide entries by health or popularity; originals are never deleted from the page\n* All thresholds are configurable, and results are cached locally\n\n**Setup**\n\nThe extension needs a GitHub personal access token with no scopes. Create it at https://github.com/settings/tokens and paste it into the extension's settings page. Anonymous GitHub API access is too rate-limited for a full list.\n\n**Privacy**\n\nRead-only. The token is stored locally and sent only to api.github.com, together with the owner/name of the repositories linked on the page. No telemetry, no analytics.\n\nOpen source (MIT): https://github.com/MShekow/awesome-list-analyzer"
+  },
+  "categories": { "firefox": ["search-tools", "web-development"] },
+  "homepage": { "en-US": "https://github.com/MShekow/awesome-list-analyzer" },
+  "support_url": { "en-US": "https://github.com/MShekow/awesome-list-analyzer/issues" },
+  "is_experimental": false,
+  "requires_payment": false,
+  "version": {
+    "license": "MIT",
+    "approval_notes": "The extension needs a GitHub personal access token (no scopes) to work. Create one at https://github.com/settings/tokens/new?description=Awesome-List%20Analyzer and paste it into the extension's settings page (toolbar icon context menu > Manage extension > Preferences). To test: open https://github.com/sindresorhus/awesome and click the toolbar icon or the Analyze button beside the README. The token is sent only to api.github.com. Build from source: Node.js 22+, pnpm 11.18.0; run `pnpm install --frozen-lockfile` then `pnpm exec wxt build -b firefox`; output is .output/firefox-mv3."
+  }
+}
