@@ -1,6 +1,18 @@
-# awesome-list-analyzer
+<p align="center">
+  <img src="logo.svg" alt="awesome-list-analyzer logo" width="128" height="128">
+</p>
 
-A Firefox and Chrome extension that analyzes awesome lists to find the most useful projects.
+<h1 align="center">awesome-list-analyzer</h1>
+
+<p align="center">
+  A Firefox and Chrome extension that analyzes awesome lists to find the most useful projects.
+</p>
+
+<p align="center">
+  <a href="https://addons.mozilla.org/addon/awesome-list-analyzer/"><img src="assets/badges/get-the-addon-firefox.png" alt="Get the add-on for Firefox" width="172" height="60"></a>
+  &nbsp;&nbsp;
+  <a href="https://chromewebstore.google.com/detail/awesome-list-analyzer/kpacdhabcigienjiminlfmajhiefmned"><img src="assets/badges/available-in-the-chrome-web-store.png" alt="Available in the Chrome Web Store" width="206" height="58"></a>
+</p>
 
 ## Why do I need this?
 
@@ -10,7 +22,7 @@ Awesome lists are a great way to discover projects, guides and other resources a
 
 On an awesome-list page you click the extension's **Analyze** button. The extension then scans every GitHub.com repository link it finds on the page and adds a health and popularity badge to each one. In the extension's settings you can configure dimming or hiding of dead or unpopular entries. You can also open a "Toplist" popup with sortable columns to get an overview of the most popular and healthy projects.
 
-The extension needs a GitHub personal access token to fetch repository data; see [Create a GitHub token](#create-a-github-token).
+The extension needs a GitHub personal access token to fetch repository data; see [Setup](#setup).
 
 ## Features
 
@@ -33,19 +45,22 @@ On github.com the extension reads links from the README only. On other sites it 
 
 See also the full [privacy policy](PRIVACY.md).
 
+## Install
+
+- **Firefox:** [Add-ons for Firefox (AMO)](https://addons.mozilla.org/addon/awesome-list-analyzer/)
+- **Chrome** (and other Chromium-based browsers): [Chrome Web Store](https://chromewebstore.google.com/detail/awesome-list-analyzer/kpacdhabcigienjiminlfmajhiefmned)
+
 ## Setup
+
+Create a [personal access token](https://github.com/settings/tokens). The extension only reads public repo data, so a token with no extra scopes is enough. The token panel on the settings page links straight to GitHub's token form. Open the extension's settings page and paste the token there. Without a token, Analyze shows a message linking to settings instead of starting.
+
+## Development
 
 You need [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/).
 
 ```sh
 pnpm install
 ```
-
-### Create a GitHub token
-
-Create a [personal access token](https://github.com/settings/tokens). The extension only reads public repo data, so a token with no extra scopes is enough. The token panel on the settings page links straight to GitHub's token form. Open the extension's settings page and paste the token there. Without a token, Analyze shows a message linking to settings instead of starting.
-
-## Development
 
 | Command | What it does |
 | --- | --- |
@@ -69,6 +84,8 @@ After `pnpm build`:
 ### Publishing
 
 Bump `version` in `package.json` for every release; the stores reject a version they have already seen. Before submitting, run `pnpm test`, `pnpm typecheck` and `pnpm build`, and load both builds once.
+
+The extension is live on both stores (see [Install](#install)); the steps below publish new versions.
 
 **Chrome Web Store:** run `pnpm zip` and upload `.output/awesome-list-analyzer-<version>-chrome.zip` in the [developer dashboard](https://chrome.google.com/webstore/devconsole). The listing text, permission justifications and privacy answers are in [`store/submission.md`](store/submission.md); the privacy policy is [`PRIVACY.md`](PRIVACY.md).
 
@@ -116,6 +133,8 @@ Built with [WXT](https://wxt.dev/), TypeScript (strict), and no UI framework.
 | `scripts/submit-firefox.sh` | Submission to AMO for public listing. |
 | `store/` | Store submission text: `submission.md` (permission justifications, data disclosure, reviewer notes) and `amo-metadata.json` (AMO listing). |
 | `PRIVACY.md` | Privacy policy. |
+| `logo.svg` | Extension logo; the build generates the extension icons from it. |
+| `assets/badges/` | Store badges shown at the top of this README. |
 
 The content script handles all page DOM work. It talks to the background over a `runtime.Port` named `ala-run`. The background fetches repo data in batches using the GitHub GraphQL API.
 
