@@ -6,8 +6,6 @@ const MIN_ANALYZED = 58;
 const MIN_ROWS = 56;
 const MAX_UNKNOWN_SHARE = 0.2;
 
-test.describe.configure({ mode: 'serial' });
-
 async function clickAnalyze(page: Page) {
   await page.goto(LIST_URL);
   const button = page.locator('button[data-ala="button"]');
