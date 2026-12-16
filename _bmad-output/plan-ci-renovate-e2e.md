@@ -75,6 +75,8 @@ context: []
 
 ## Plan Change Log
 
+- 2026-12-16, user request after build: GitHub Actions updates automerge including majors, with `minimumReleaseAge: 3 days` and `internalChecksFilter: strict` (mirrors `security:minimumReleaseAgeNpm`, which covers npm only). Supersedes "majors not automerged" for the `github-actions` manager only; dependency majors still manual. `renovate.json` and README updated.
+
 ## Review Triage Log
 
 | Finding | Verdict | Route | Evidence |

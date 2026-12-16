@@ -81,7 +81,7 @@ pnpm install
 
 ### CI and dependency updates
 
-The GitHub Actions workflow `.github/workflows/ci.yml` runs on pull requests, pushes to `main` and `renovate/**`, and manually. It typechecks, runs the unit tests, builds, lints the Firefox build with `web-ext`, builds both zips, and runs the end-to-end tests with the built-in `GITHUB_TOKEN`. [Renovate](https://docs.renovatebot.com/) (`renovate.json`, needs the Renovate GitHub App installed) opens update branches and merges minor and patch updates once CI is green. Major updates need manual review.
+The GitHub Actions workflow `.github/workflows/ci.yml` runs on pull requests, pushes to `main` and `renovate/**`, and manually. It typechecks, runs the unit tests, builds, lints the Firefox build with `web-ext`, builds both zips, and runs the end-to-end tests with the built-in `GITHUB_TOKEN`. [Renovate](https://docs.renovatebot.com/) (`renovate.json`, needs the Renovate GitHub App installed) opens update branches and merges minor and patch updates once CI is green. Major updates of dependencies need manual review. Updates of GitHub Actions, majors included, are merged automatically once CI is green, but only after the release is 3 days old.
 
 ### Load a build manually
 
