@@ -5,6 +5,9 @@
   "packageManager": "pnpm@11.18.0",
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "26"
+  },
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
@@ -14,10 +17,12 @@
     "release:firefox": "bash scripts/release-firefox.sh",
     "submit:firefox": "bash scripts/submit-firefox.sh",
     "test": "vitest run",
+    "test:e2e": "pnpm build && playwright test",
     "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@wxt-dev/auto-icons": "2.0.0",
     "happy-dom": "21.0.4",
     "typescript": "7.0.2",

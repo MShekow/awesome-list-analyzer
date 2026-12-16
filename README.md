@@ -71,8 +71,17 @@ pnpm install
 | `pnpm zip:firefox` | Zip the Firefox build and its sources (`.output/*-firefox.zip` and `.output/*-sources.zip`). |
 | `pnpm test` | Run the unit tests (Vitest, with happy-dom). |
 | `pnpm typecheck` | Typecheck the project with `tsc --noEmit`. |
+| `GITHUB_TOKEN=… pnpm test:e2e` | Build, then run the end-to-end tests (Playwright, Chromium, see below). |
 | `pnpm release:firefox` | Sign an unlisted Firefox build for self-distribution (see below). |
 | `pnpm submit:firefox` | Submit the Firefox build for public listing on AMO (see below). |
+
+### End-to-end tests
+
+`pnpm test:e2e` builds the extension and runs a small Playwright suite in `tests/e2e` against the real github.com and api.github.com (nothing is mocked). It needs `GITHUB_TOKEN` in the environment, for example `GITHUB_TOKEN=$(gh auth token) pnpm test:e2e`, and fails without it. The token is saved only in the extension's own settings and used only for read requests to `api.github.com`. Install the browser once with `pnpm exec playwright install chromium`. Because the tests use live pages, a change on GitHub's side can make them fail.
+
+### CI and dependency updates
+
+The GitHub Actions workflow `.github/workflows/ci.yml` runs on pull requests, pushes to `main` and `renovate/**`, and manually. It typechecks, runs the unit tests, builds, lints the Firefox build with `web-ext`, builds both zips, and runs the end-to-end tests with the built-in `GITHUB_TOKEN`. [Renovate](https://docs.renovatebot.com/) (`renovate.json`, needs the Renovate GitHub App installed) opens update branches and merges minor and patch updates once CI is green. Major updates need manual review.
 
 ### Load a build manually
 

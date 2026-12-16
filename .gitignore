@@ -3,3 +3,5 @@ node_modules
 .wxt
 .idea
 *.log
+test-results
+playwright-report
