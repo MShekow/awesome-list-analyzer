@@ -1,0 +1,57 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  // Includes pinned GitHub Action SHAs (helpers:pinGitHubActionDigests), pinned
+  // devDependencies and a 3-day release-age delay for npm packages only.
+  "extends": ["config:best-practices"],
+  // Merge a green update branch straight into main instead of opening a PR first
+  // (the project commits directly to main). Renovate only falls back to a PR when
+  // CI fails or the update is not automerged.
+  "automergeType": "branch",
+  "packageRules": [
+    // These pairs must move together, otherwise CI fails on an incompatible
+    // combination (test runner vs. its DOM environment, build tool vs. its icon module).
+    {
+      "groupName": "vitest and happy-dom",
+      "matchPackageNames": ["vitest", "happy-dom"]
+    },
+    {
+      "groupName": "wxt",
+      "matchPackageNames": ["wxt", "@wxt-dev/auto-icons"]
+    },
+    // CI (typecheck, unit tests, build, web-ext lint, live E2E) is the safety net
+    // for non-breaking updates, so a green run is enough to merge.
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    },
+    // Majors can change behavior that the small E2E suite does not exercise, so a
+    // human reviews them. This rule comes before the actions rule below, which
+    // overrides it for GitHub Actions (later rules win).
+    {
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    // GitHub Actions run inside the pipeline, so a compromised release is a
+    // supply-chain risk. Overrides the rules above for actions only:
+    // - automerge also for majors: a broken action fails the workflow on the
+    //   update branch, and the workflow has no secrets and only `contents: read`.
+    // - minimumReleaseAge: wait 3 days so scanners and researchers can flag a bad
+    //   release. config:best-practices applies this to npm only, not to actions.
+    // - internalChecksFilter "strict": do not create the branch until the age has
+    //   passed. By default Renovate creates it at once with a pending status,
+    //   which would put the update on `renovate/**` and run CI early for nothing.
+    {
+      "matchManagers": ["github-actions"],
+      "automerge": true,
+      "minimumReleaseAge": "3 days",
+      "internalChecksFilter": "strict"
+    }
+  ],
+  // Transitive updates are minor/patch by nature. Automerging them avoids a stream
+  // of PRs that would all be merged by hand anyway. The weekly schedule comes from
+  // config:best-practices.
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  }
+}

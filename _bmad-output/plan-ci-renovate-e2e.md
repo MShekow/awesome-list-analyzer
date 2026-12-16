@@ -61,7 +61,7 @@ context: []
 - [x] `tests/e2e/analyze.spec.ts` -- E2E-1, E2E-2, E2E-3 against `https://github.com/Hack-with-Github/Awesome-Hacking`
 - [x] `tests/e2e/manifest.spec.ts` -- MAN-1 reading both `.output/*/manifest.json`
 - [x] `.github/workflows/ci.yml` -- triggers: `pull_request`, push to `main` and `renovate/**`, `workflow_dispatch`; Actions pinned to SHAs; `checks` job (frozen install, typecheck, test, build, `web-ext lint` on firefox build, both zips) and `e2e` job (build, `playwright install --with-deps chromium`, `pnpm test:e2e` with `GITHUB_TOKEN`, upload `test-results/` on failure); `permissions: contents: read`
-- [x] `renovate.json` -- `config:best-practices`; groups `vitest`+`happy-dom`, `wxt`+`@wxt-dev/auto-icons`; `automergeType: branch`; automerge for minor/patch/pin/digest and lockFileMaintenance; majors not automerged
+- [x] `renovate.jsonc` -- `config:best-practices`; groups `vitest`+`happy-dom`, `wxt`+`@wxt-dev/auto-icons`; `automergeType: branch`; automerge for minor/patch/pin/digest and lockFileMaintenance; majors not automerged
 - [x] `.gitignore` -- `test-results`, `playwright-report`
 - [x] `README.md` -- Development: `GITHUB_TOKEN=… pnpm test:e2e`; short CI and Renovate note
 
@@ -69,20 +69,21 @@ context: []
 - E2E-1..3, MAN-1: the three specs pass locally with a real token and `pnpm build`.
 - WHEN `pnpm typecheck` and `pnpm test` run, they still pass and ignore `tests/e2e`.
 - WHEN the workflow file is parsed, the system shall have valid YAML with every `uses:` pinned to a 40-char SHA.
-- WHEN `renovate-config-validator` runs on `renovate.json`, it shall report no errors.
+- WHEN `renovate-config-validator` runs on `renovate.jsonc`, it shall report no errors.
 
 ## Implementation Notes
 
 ## Plan Change Log
 
-- 2026-12-16, user request after build: GitHub Actions updates automerge including majors, with `minimumReleaseAge: 3 days` and `internalChecksFilter: strict` (mirrors `security:minimumReleaseAgeNpm`, which covers npm only). Supersedes "majors not automerged" for the `github-actions` manager only; dependency majors still manual. `renovate.json` and README updated.
+- 2026-12-16, user request after build: GitHub Actions updates automerge including majors, with `minimumReleaseAge: 3 days` and `internalChecksFilter: strict` (mirrors `security:minimumReleaseAgeNpm`, which covers npm only). Supersedes "majors not automerged" for the `github-actions` manager only; dependency majors still manual. `renovate.jsonc` and README updated.
+- 2026-12-16, user request: `renovate.json` renamed to `renovate.jsonc` with comments documenting each decision (the frozen Intent still says `renovate.json`).
 
 ## Review Triage Log
 
 | Finding | Verdict | Route | Evidence |
 |---|---|---|---|
 | Token in Playwright trace artifact | low | rejected | `fill()` value lands in `trace.zip`, but in CI the token is the built-in `GITHUB_TOKEN`, which expires at job end; the fix (write storage via the service worker, scrub traces) adds complexity. Locally traces stay on disk. |
-| README layout table omits new files | low | patch | Applied: added `tests/e2e/`, `playwright.config.ts`, `ci.yml`, `renovate.json` rows. |
+| README layout table omits new files | low | patch | Applied: added `tests/e2e/`, `playwright.config.ts`, `ci.yml`, `renovate.jsonc` rows. |
 | `serial` mode hides E2E-2/3 when E2E-1 fails | low | patch | Applied: removed `describe.configure`; each test gets its own context, so there is no dependency. |
 | CFG-1 failure appears only in E2E-2/3 | false | rejected | Plan specifies the `token` fixture throwing; run without the variable fails with "GITHUB_TOKEN is not set...". |
 | `uses:` SHAs unverified against tags | false | rejected | Checked via `gh api`: all four SHAs match the commented tags. |
@@ -97,7 +98,7 @@ Thresholds (min analyzed N, MIN_ROWS) are set from a real run with ~30% margin, 
 - `pnpm typecheck && pnpm test` -- expected: pass
 - `pnpm build && GITHUB_TOKEN=$(gh auth token) pnpm test:e2e` -- expected: all specs pass
 - `pnpm exec web-ext lint -s .output/firefox-mv3` -- expected: no errors
-- `pnpm dlx --package renovate renovate-config-validator renovate.json` -- expected: valid
+- `pnpm dlx --package renovate renovate-config-validator renovate.jsonc` -- expected: valid
 
 **Manual checks (if no CLI):**
 - After pushing, the Actions run shows both jobs green; the user installs the Renovate GitHub App.

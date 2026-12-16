@@ -81,7 +81,7 @@ pnpm install
 
 ### CI and dependency updates
 
-The GitHub Actions workflow `.github/workflows/ci.yml` runs on pull requests, pushes to `main` and `renovate/**`, and manually. It typechecks, runs the unit tests, builds, lints the Firefox build with `web-ext`, builds both zips, and runs the end-to-end tests with the built-in `GITHUB_TOKEN`. [Renovate](https://docs.renovatebot.com/) (`renovate.json`, needs the Renovate GitHub App installed) opens update branches and merges minor and patch updates once CI is green. Major updates of dependencies need manual review. Updates of GitHub Actions, majors included, are merged automatically once CI is green, but only after the release is 3 days old.
+The GitHub Actions workflow `.github/workflows/ci.yml` runs on pull requests, pushes to `main` and `renovate/**`, and manually. It typechecks, runs the unit tests, builds, lints the Firefox build with `web-ext`, builds both zips, and runs the end-to-end tests with the built-in `GITHUB_TOKEN`. [Renovate](https://docs.renovatebot.com/) (`renovate.jsonc`, needs the Renovate GitHub App installed) opens update branches and merges minor and patch updates once CI is green. Major updates of dependencies need manual review. Updates of GitHub Actions, majors included, are merged automatically once CI is green, but only after the release is 3 days old.
 
 ### Load a build manually
 
@@ -139,7 +139,7 @@ Built with [WXT](https://wxt.dev/), TypeScript (strict), and no UI framework.
 | `lib/` | Shared modules, each with its Vitest tests beside it: `extract` (links to repos), `classify` (signals and settings to verdict), `github` (API client), `cache` (timed storage of GitHub results), `settings`, `messages` (types), `page`, `toplist` (the Toplist popup and its sorting), `hiding` (show, dim or hide rules per entry), `format` (star counts and level ranges as text), `button`, `sender`, `validate`. |
 | `tests/fixtures/` | HTML fixture pages used by the tests. |
 | `tests/e2e/`, `playwright.config.ts` | Live end-to-end tests (Playwright, Chromium). |
-| `.github/workflows/ci.yml`, `renovate.json` | CI workflow and Renovate configuration. |
+| `.github/workflows/ci.yml`, `renovate.jsonc` | CI workflow and Renovate configuration. |
 | `scripts/release-firefox.sh` | Signed unlisted Firefox release. |
 | `scripts/submit-firefox.sh` | Submission to AMO for public listing. |
 | `store/` | Store submission text: `submission.md` (permission justifications, data disclosure, reviewer notes) and `amo-metadata.json` (AMO listing). |
